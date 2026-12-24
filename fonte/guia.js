@@ -10,9 +10,9 @@ function montaGuia(mapa,itens){
 // Limpa o treino: junta repetidas, tira as que ficam coladas (o jogo mostra as setas de todas juntas) e separa os textos em alturas
 function arrumaGuia(L,modo,max){
  const d=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),U=[];
- for(const g of [...L].sort((a,b)=>b.n-a.n)){const q=U.find(q=>q.tipo===g.tipo&&d(q.pos,g.pos)<60&&Math.abs(q.pos[2]-g.pos[2])<40&&d(q.cai,g.cai)<130);q?q.n+=g.n:U.push({...g})}
+ const raio=modo==='tudo'?60:210;for(const g of [...L].sort((a,b)=>b.n-a.n)){const q=modo==='pac'?null:U.find(q=>q.tipo===g.tipo&&d(q.pos,g.pos)<raio&&Math.abs(q.pos[2]-g.pos[2])<(raio>60?90:40)&&d(q.cai,g.cai)<150);q?q.n+=g.n:U.push({...g})}
  let S=U;
- if(modo!=='tudo'){const nota=g=>g.n*2+(g.facil||0),X=[...U].sort((a,b)=>nota(b)-nota(a)),em=[];S=[];
+ if(modo!=='tudo'&&modo!=='pac'){const nota=g=>g.n*2+(g.facil||0),X=[...U].sort((a,b)=>nota(b)-nota(a)),em=[];S=[];
   const cabe=g=>{let juntas=0;for(const q of S){const e=d(q.pos,g.pos);if(e>=70||Math.abs(q.pos[2]-g.pos[2])>=60)continue;if(e>10)return false;const dy=Math.abs(((q.ang[1]-g.ang[1])%360+540)%360-180),dp=Math.abs(q.ang[0]-g.ang[0]);if(Math.hypot(dy,dp)<25)return false;juntas++}return juntas<3};
   const cota=max?Math.ceil(max/new Set(X.map(g=>g.tipo)).size)+1:0,passa=c=>{for(const g of X){if(max&&S.length>=max)break;if(S.includes(g)||!cabe(g))continue;if(c&&S.filter(q=>q.tipo===g.tipo).length>=c)continue;if(max&&S.filter(q=>q.tipo===g.tipo&&d(q.cai,g.cai)<170).length>=2)continue;S.push(g)}};passa(cota);if(max)passa(0)}
  const T=['smoke','flash','molotov','incendiary','he','decoy'];S.sort((a,b)=>T.indexOf(a.tipo)-T.indexOf(b.tipo)||b.n-a.n);
@@ -20,7 +20,7 @@ function arrumaGuia(L,modo,max){
  return{S,fora:L.length-S.length}}
 // F9 e F7: cada granada vira um apelido que leva até ela e aponta para a próxima
 function montaLista(S){const W={smoke:'smokegrenade',flash:'flashbang',he:'hegrenade',molotov:'molotov',incendiary:'incgrenade',decoy:'decoy'},n=S.length,z=v=>(+v).toFixed(2);
- return S.map((g,i)=>`alias ad_${i+1} "setpos ${z(g.pos[0])} ${z(g.pos[1])} ${z(g.pos[2]+64)}; setang ${z(g.ang[0])} ${z(g.ang[1])} 0; give weapon_${W[g.tipo]}; alias ad_prox ad_${(i+1)%n+1}; alias ad_ant ad_${(i-1+n)%n+1}"`).join('\n')+`\nalias ad_prox ad_1\nalias ad_ant ad_${n}\n`}
+ return S.map((g,i)=>`alias ad_${i+1} "setpos ${z(g.pos[0])} ${z(g.pos[1])} ${z(g.pos[2]+2)}; setang ${z(g.ang[0])} ${z(g.ang[1])} 0; give weapon_${W[g.tipo]}; alias ad_prox ad_${(i+1)%n+1}; alias ad_ant ad_${(i-1+n)%n+1}"`).join('\n')+`\nalias ad_prox ad_1\nalias ad_ant ad_${n}\n`}
 // Combos: lugares de queda que o mesmo time atinge juntos, em até 8 s, em 2 rounds ou mais
 function acharCombos(D,time,lado,noRound){
  const JAN=8,RA={smoke:170,flash:260,fire:200,he:220},P=[],N=D.nades.map((n,j)=>[n,j]).filter(([n])=>RA[n.k]&&n.side===lado&&D.players[n.p].t===time&&noRound(n.r)).sort((a,b)=>a[0].r-b[0].r||a[0].t-b[0].t);
