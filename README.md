@@ -23,7 +23,8 @@ O site é o `index.html`, gerado a partir da pasta `fonte`:
 - `sons.json`: sons do replay, do CS2
 - `icones2.json`: ícones de armas e granadas, do CS2
 - `tatica.js`: leitura tática dos rounds, por regras fixas
-- `estat.js`: estatísticas dos jogadores (o rating é a aproximação pública do 2.0 da HLTV)
+- `estat.js`: estatísticas dos jogadores
+- `guia.js`: combos de granadas e treinos no formato de anotações do CS2
 - `mapas_hd.py`: gera `mapas/*.webp`, os radares ampliados com bordas nítidas
 - `leitor/`: leitor de demos compilado para o navegador
 
