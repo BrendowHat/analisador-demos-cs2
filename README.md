@@ -25,7 +25,7 @@ O site é o `index.html`, gerado a partir da pasta `fonte`:
 - `tatica.js`: leitura tática dos rounds, por regras fixas
 - `estat.js`: estatísticas dos jogadores
 - `guia.js`: combos de granadas e treinos no formato de anotações do CS2
-- `mapas_hd.py`: gera `mapas/*.webp`, os radares ampliados com bordas nítidas
+- `vetor/`: transforma os radares do jogo em desenho vetorial (`mapas/*.json`), nítido em qualquer zoom
 - `leitor/`: leitor de demos compilado para o navegador
 
 Depois de mudar algo, rode `python3 monta.py` dentro de `fonte`.
