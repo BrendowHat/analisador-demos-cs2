@@ -4,7 +4,7 @@ title Ligar o Analisador de demos ao CS2
 rem O que este arquivo faz:
 rem  1. acha o CS2 pela instalacao do Steam;
 rem  2. cria a pasta DemosCS2 em Documentos;
-rem  3. grava nela quatro arquivos de comandos do CS2 (F8, F9 e F10);
+rem  3. grava nela quatro arquivos de comandos do CS2 (F7 a F10);
 rem     e um guia vazio para cada mapa;
 rem  4. cria dois atalhos de pasta dentro do CS2 que apontam para ela.
 rem Nao altera nem apaga nenhum arquivo do jogo. Rode de novo para desfazer.
@@ -86,11 +86,6 @@ goto fim
 :grava
 rem os quatro .cfg sao fixos; o site so grava arquivos .txt nesta pasta
 set "D=%JOGO%\cfg\demos"
->"%D%\ligar.cfg" echo bind "F8" "exec demos/ligar"
->>"%D%\ligar.cfg" echo bind "F9" "exec demos/pos"
->>"%D%\ligar.cfg" echo bind "F10" "exec demos/guia"
->>"%D%\ligar.cfg" echo exec demos/treino
->>"%D%\ligar.cfg" echo echo "Analisador de demos ligado: F8 prepara, F9 vai a granada, F10 abre o treino"
 >"%D%\treino.cfg" echo sv_cheats 1
 >>"%D%\treino.cfg" echo mp_warmup_end
 >>"%D%\treino.cfg" echo mp_freezetime 0
@@ -109,13 +104,20 @@ set "D=%JOGO%\cfg\demos"
 >>"%D%\treino.cfg" echo mp_restartgame 1
 >"%D%\pos.cfg" echo sv_cheats 1
 >>"%D%\pos.cfg" echo exec demos/pos.txt
+>"%D%\ligar.cfg" echo bind "F7" "ad_ant"
+>>"%D%\ligar.cfg" echo bind "F8" "exec demos/ligar"
+>>"%D%\ligar.cfg" echo bind "F9" "exec demos/pos"
+>>"%D%\ligar.cfg" echo bind "F10" "exec demos/guia"
+>>"%D%\ligar.cfg" echo exec demos/lista.txt
+>>"%D%\ligar.cfg" echo exec demos/treino
+>>"%D%\ligar.cfg" echo echo "Analisador de demos ligado: F8 prepara, F9 proxima granada, F7 volta, F10 carrega o treino"
 >"%D%\guia.cfg" echo sv_cheats 1
 >>"%D%\guia.cfg" echo sv_allow_annotations_access_level 2
->>"%D%\guia.cfg" echo annotation_reload
+>>"%D%\guia.cfg" echo exec demos/guia.txt
 rem um guia vazio por mapa: o CS2 so lista os guias que existem quando ele abre
 if not exist "%D%\treinos\Analisador\" mkdir "%D%\treinos\Analisador"
 for %%M in (ancient anubis cache dust2 inferno mirage nuke overpass train vertigo) do call :vazio de_%%M
->"%D%\ligado.txt" echo versao 3
+>"%D%\ligado.txt" echo versao 4
 if not exist "%D%\guia.cfg" exit /b 1
 exit /b 0
 

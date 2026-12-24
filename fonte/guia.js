@@ -1,12 +1,26 @@
 // Treino do CS2: anotações de mapa no mesmo formato dos guias oficiais da Valve
 function montaGuia(mapa,itens){
- const id=()=>crypto.randomUUID(),q=s=>'"'+String(s).replace(/[\\"]/g,"'").replace(/\s+/g,' ').trim()+'"',f=v=>{const s=(+v).toFixed(6).replace(/0+$/,'');return s.endsWith('.')?s+'0':s},v3=a=>`[ ${a.map(f).join(', ')} ]`,txt=(k,t,s,a,b)=>`\t\t${k} = \n\t\t{\n\t\t\tText = ${q(t)}\n\t\t\tFontSize = ${s}\n\t\t\tFadeInDist = ${f(a)}\n\t\t\tFadeOutDist = ${f(b)}\n\t\t\tShowBackground = true\n\t\t}\n`;
- let n=0,o='';const no=(sub,i,pos,ang,extra,off,face,t,d,fd)=>{o+=`\tMapAnnotationNode${n++} = \n\t{\n\t\tEnabled = true\n\t\tType = "grenade"\n\t\tId = "${i}"\n\t\tSubType = "${sub}"\n\t\tPosition = ${v3(pos)}\n\t\tAngles = ${v3(ang)}\n\t\tVisiblePfx = true\n${sub==='main'?'\t\tColor = [ 255, 255, 255 ]\n':''}\t\tTextPositionOffset = ${v3(off)}\n\t\tTextFacePlayer = ${face}\n\t\tTextHorizontalAlign = "center"\n\t\tRevealOnSuccess = false\n${txt('Title',t,fd[0],fd[1],fd[2])}${txt('Desc',d,75,fd[3],fd[2])}${extra}\t}\n`};
- for(const g of itens){const m=id(),[p,y]=g.ang,r=Math.PI/180,olho=g.agachado?46.05:64.06,alvo=[g.pos[0]+100*Math.cos(p*r)*Math.cos(y*r),g.pos[1]+100*Math.cos(p*r)*Math.sin(y*r),g.pos[2]+olho-100*Math.sin(p*r)];
-  no('main',m,g.pos,[0,y,0],`\t\tStreakLimitGuidesOn = 2\n\t\tStreakLimitGuidesOff = 2\n\t\tJumpThrow = ${!!g.pulo}\n\t\tGrenadeType = "${g.tipo}"\n`,[0,0,60],true,g.titulo,g.onde,[125,600,40,300]);
-  no('aim_target',id(),alvo,[p,y,0],`\t\tMasterNodeId = "${m}"\n`,[0,0,30],false,g.titulo,g.como,[125,50,-1,50]);
-  no('destination',id(),g.cai,[p,y,0],`\t\tMasterNodeId = "${m}"\n\t\tDistanceThreshold = ${f(g.raio)}\n`,[0,0,0],false,'','',[75,50,-1,50])}
+ const id=()=>crypto.randomUUID(),q=s=>'"'+String(s).replace(/[\\"]/g,"'").replace(/\s+/g,' ').trim()+'"',f=v=>{const s=(+v).toFixed(6).replace(/0+$/,'');return s.endsWith('.')?s+'0':s},v3=a=>`[ ${a.map(f).join(', ')} ]`,COR={smoke:[235,235,240],flash:[255,226,90],molotov:[255,112,40],incendiary:[255,112,40],he:[150,230,70],decoy:[170,170,180]},txt=(k,t,s,a,b)=>`\t\t${k} = \n\t\t{\n\t\t\tText = ${q(t)}\n\t\t\tFontSize = ${s}\n\t\t\tFadeInDist = ${f(a)}\n\t\t\tFadeOutDist = ${f(b)}\n\t\t\tShowBackground = ${!!t}\n\t\t}\n`;
+ let n=0,o='';const no=(sub,i,pos,ang,extra,off,face,t,d,fd,cor)=>{o+=`\tMapAnnotationNode${n++} = \n\t{\n\t\tEnabled = true\n\t\tType = "grenade"\n\t\tId = "${i}"\n\t\tSubType = "${sub}"\n\t\tPosition = ${v3(pos)}\n\t\tAngles = ${v3(ang)}\n\t\tVisiblePfx = true\n\t\tColor = [ ${cor.join(', ')} ]\n\t\tTextPositionOffset = ${v3(off)}\n\t\tTextFacePlayer = ${face}\n\t\tTextHorizontalAlign = "center"\n\t\tRevealOnSuccess = false\n${txt('Title',t,fd[0],fd[1],fd[2])}${txt('Desc',d,fd[4],fd[3],fd[2])}${extra}\t}\n`};
+ const longe=itens.length>20?260:420;for(const g of itens){const m=id(),cor=COR[g.tipo],[p,y]=g.ang,r=Math.PI/180,olho=g.agachado?46.05:64.06,alvo=[g.pos[0]+100*Math.cos(p*r)*Math.cos(y*r),g.pos[1]+100*Math.cos(p*r)*Math.sin(y*r),g.pos[2]+olho-100*Math.sin(p*r)];
+  no('main',m,g.pos,[0,y,0],`\t\tStreakLimitGuidesOn = 2\n\t\tStreakLimitGuidesOff = 2\n\t\tJumpThrow = ${!!g.pulo}\n\t\tGrenadeType = "${g.tipo}"\n`,[0,0,60+18*(g.nivel||0)],true,g.titulo,'',[85,longe,40,300,60],cor);
+  no('aim_target',id(),alvo,[p,y,0],`\t\tMasterNodeId = "${m}"\n`,[0,0,30],false,g.titulo,g.como,[90,50,-1,50,60],cor);
+  no('destination',id(),g.cai,[p,y,0],`\t\tMasterNodeId = "${m}"\n\t\tDistanceThreshold = ${f(g.raio)}\n`,[0,0,0],false,'','',[75,50,-1,50,75],cor)}
  return`<!-- kv3 encoding:text:version{e21c7f3c-8a33-41c5-9977-a76d3a32aa0d} format:generic:version{7412167c-06e9-4698-aff2-e63eb59037e7} -->\n{\n\tMapName = "${mapa}"\n\tWorkshopSubmissionID = ""\n\tScreenText = \n\t{\n\t}\n${o}}\n`}
+// Limpa o treino: junta repetidas, tira as que ficam coladas (o jogo mostra as setas de todas juntas) e separa os textos em alturas
+function arrumaGuia(L,modo,max){
+ const d=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),U=[];
+ for(const g of [...L].sort((a,b)=>b.n-a.n)){const q=U.find(q=>q.tipo===g.tipo&&d(q.pos,g.pos)<60&&Math.abs(q.pos[2]-g.pos[2])<40&&d(q.cai,g.cai)<130);q?q.n+=g.n:U.push({...g})}
+ let S=U;
+ if(modo!=='tudo'){const nota=g=>g.n*2+(g.facil||0),X=[...U].sort((a,b)=>nota(b)-nota(a)),em=[];S=[];
+  const cabe=g=>{let juntas=0;for(const q of S){const e=d(q.pos,g.pos);if(e>=70||Math.abs(q.pos[2]-g.pos[2])>=60)continue;if(e>10)return false;const dy=Math.abs(((q.ang[1]-g.ang[1])%360+540)%360-180),dp=Math.abs(q.ang[0]-g.ang[0]);if(Math.hypot(dy,dp)<25)return false;juntas++}return juntas<3};
+  const cota=max?Math.ceil(max/new Set(X.map(g=>g.tipo)).size)+1:0,passa=c=>{for(const g of X){if(max&&S.length>=max)break;if(S.includes(g)||!cabe(g))continue;if(c&&S.filter(q=>q.tipo===g.tipo).length>=c)continue;if(max&&S.filter(q=>q.tipo===g.tipo&&d(q.cai,g.cai)<170).length>=2)continue;S.push(g)}};passa(cota);if(max)passa(0)}
+ const T=['smoke','flash','molotov','incendiary','he','decoy'];S.sort((a,b)=>T.indexOf(a.tipo)-T.indexOf(b.tipo)||b.n-a.n);
+ S.forEach((g,i)=>{const oc=S.slice(0,i).filter(q=>d(q.pos,g.pos)<130&&Math.abs(q.pos[2]-g.pos[2])<90).map(q=>q.nivel);let k=0;while(oc.includes(k))k++;g.nivel=k});
+ return{S,fora:L.length-S.length}}
+// F9 e F7: cada granada vira um apelido que leva até ela e aponta para a próxima
+function montaLista(S){const W={smoke:'smokegrenade',flash:'flashbang',he:'hegrenade',molotov:'molotov',incendiary:'incgrenade',decoy:'decoy'},n=S.length,z=v=>(+v).toFixed(2);
+ return S.map((g,i)=>`alias ad_${i+1} "setpos ${z(g.pos[0])} ${z(g.pos[1])} ${z(g.pos[2]+64)}; setang ${z(g.ang[0])} ${z(g.ang[1])} 0; give weapon_${W[g.tipo]}; alias ad_prox ad_${(i+1)%n+1}; alias ad_ant ad_${(i-1+n)%n+1}"`).join('\n')+`\nalias ad_prox ad_1\nalias ad_ant ad_${n}\n`}
 // Combos: lugares de queda que o mesmo time atinge juntos, em até 8 s, em 2 rounds ou mais
 function acharCombos(D,time,lado,noRound){
  const JAN=8,RA={smoke:170,flash:260,fire:200,he:220},P=[],N=D.nades.map((n,j)=>[n,j]).filter(([n])=>RA[n.k]&&n.side===lado&&D.players[n.p].t===time&&noRound(n.r)).sort((a,b)=>a[0].r-b[0].r||a[0].t-b[0].t);
