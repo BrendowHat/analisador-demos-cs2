@@ -5,6 +5,7 @@ rem O que este arquivo faz:
 rem  1. acha o CS2 pela instalacao do Steam;
 rem  2. cria a pasta DemosCS2 em Documentos;
 rem  3. grava nela quatro arquivos de comandos do CS2 (F8, F9 e F10);
+rem     e um guia vazio para cada mapa;
 rem  4. cria dois atalhos de pasta dentro do CS2 que apontam para ela.
 rem Nao altera nem apaga nenhum arquivo do jogo. Rode de novo para desfazer.
 
@@ -107,16 +108,28 @@ set "D=%JOGO%\cfg\demos"
 >>"%D%\treino.cfg" echo bot_kick
 >>"%D%\treino.cfg" echo mp_restartgame 1
 >"%D%\pos.cfg" echo sv_cheats 1
->>"%D%\pos.cfg" echo sv_allow_annotations_access_level 2
->>"%D%\pos.cfg" echo sv_allow_annotations 1
->>"%D%\pos.cfg" echo annotation_load granada
 >>"%D%\pos.cfg" echo exec demos/pos.txt
 >"%D%\guia.cfg" echo sv_cheats 1
 >>"%D%\guia.cfg" echo sv_allow_annotations_access_level 2
->>"%D%\guia.cfg" echo sv_allow_annotations 1
->>"%D%\guia.cfg" echo annotation_load demo
->"%D%\ligado.txt" echo versao 2
+>>"%D%\guia.cfg" echo annotation_reload
+rem um guia vazio por mapa: o CS2 so lista os guias que existem quando ele abre
+if not exist "%D%\treinos\Analisador\" mkdir "%D%\treinos\Analisador"
+for %%M in (ancient anubis cache dust2 inferno mirage nuke overpass train vertigo) do call :vazio de_%%M
+>"%D%\ligado.txt" echo versao 3
 if not exist "%D%\guia.cfg" exit /b 1
+exit /b 0
+
+:vazio
+set "V=%D%\treinos\Analisador\%1.txt"
+if exist "%V%" exit /b 0
+>"%V%" echo ^<!-- kv3 encoding:text:version{e21c7f3c-8a33-41c5-9977-a76d3a32aa0d} format:generic:version{7412167c-06e9-4698-aff2-e63eb59037e7} --^>
+>>"%V%" echo {
+>>"%V%" echo 	MapName = "%1"
+>>"%V%" echo 	WorkshopSubmissionID = ""
+>>"%V%" echo 	ScreenText =
+>>"%V%" echo 	{
+>>"%V%" echo 	}
+>>"%V%" echo }
 exit /b 0
 
 :testa
