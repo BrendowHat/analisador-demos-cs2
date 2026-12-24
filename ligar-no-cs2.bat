@@ -4,7 +4,8 @@ title Ligar o Analisador de demos ao CS2
 rem O que este arquivo faz:
 rem  1. acha o CS2 pela instalacao do Steam;
 rem  2. cria a pasta DemosCS2 em Documentos;
-rem  3. cria dois atalhos de pasta dentro do CS2 que apontam para ela.
+rem  3. grava nela quatro arquivos de comandos do CS2 (F8, F9 e F10);
+rem  4. cria dois atalhos de pasta dentro do CS2 que apontam para ela.
 rem Nao altera nem apaga nenhum arquivo do jogo. Rode de novo para desfazer.
 
 set "JOGO="
@@ -35,10 +36,12 @@ set "PASTA=%DOCS%\DemosCS2"
 if not exist "%PASTA%\treinos\" mkdir "%PASTA%\treinos"
 if not exist "%PASTA%\treinos\" goto erro
 
->"%PASTA%\ligado.txt" echo Pasta ligada ao CS2 pelo Analisador de demos.
+>"%PASTA%\ligado.txt" echo criando
 mklink /J "%JOGO%\cfg\demos" "%PASTA%" >nul
 rem confere abrindo um arquivo atraves do atalho
 if not exist "%JOGO%\cfg\demos\ligado.txt" goto erro
+call :grava
+if errorlevel 1 goto erro
 if not exist "%JOGO%\annotations\" mkdir "%JOGO%\annotations"
 if exist "%JOGO%\annotations\local\" goto temlocal
 mklink /J "%JOGO%\annotations\local" "%PASTA%\treinos" >nul
@@ -62,7 +65,9 @@ if not exist "%JOGO%\annotations\" mkdir "%JOGO%\annotations"
 mklink /J "%JOGO%\annotations\local" "%JOGO%\cfg\demos\treinos" >nul
 if not exist "%JOGO%\annotations\local\" goto erro
 :completo
-echo Ja esta ligado. Nao precisa fazer mais nada aqui.
+call :grava
+if errorlevel 1 goto erro
+echo Ja esta ligado, e os comandos foram atualizados. Pode fechar.
 echo.
 set "R="
 set /p "R=Para DESFAZER, digite D e aperte Enter. Para sair, so Enter: "
@@ -76,6 +81,43 @@ rmdir "%JOGO%\cfg\demos"
 if exist "%JOGO%\cfg\demos\" goto erro
 echo Desfeito. Seus arquivos continuam na pasta DemosCS2.
 goto fim
+
+:grava
+rem os quatro .cfg sao fixos; o site so grava arquivos .txt nesta pasta
+set "D=%JOGO%\cfg\demos"
+>"%D%\ligar.cfg" echo bind "F8" "exec demos/ligar"
+>>"%D%\ligar.cfg" echo bind "F9" "exec demos/pos"
+>>"%D%\ligar.cfg" echo bind "F10" "exec demos/guia"
+>>"%D%\ligar.cfg" echo exec demos/treino
+>>"%D%\ligar.cfg" echo echo "Analisador de demos ligado: F8 prepara, F9 vai a granada, F10 abre o treino"
+>"%D%\treino.cfg" echo sv_cheats 1
+>>"%D%\treino.cfg" echo mp_warmup_end
+>>"%D%\treino.cfg" echo mp_freezetime 0
+>>"%D%\treino.cfg" echo mp_roundtime 60
+>>"%D%\treino.cfg" echo mp_roundtime_defuse 60
+>>"%D%\treino.cfg" echo mp_limitteams 0
+>>"%D%\treino.cfg" echo mp_autoteambalance 0
+>>"%D%\treino.cfg" echo mp_maxmoney 60000
+>>"%D%\treino.cfg" echo mp_startmoney 60000
+>>"%D%\treino.cfg" echo mp_buytime 9999
+>>"%D%\treino.cfg" echo mp_buy_anywhere 1
+>>"%D%\treino.cfg" echo ammo_grenade_limit_total 5
+>>"%D%\treino.cfg" echo sv_infinite_ammo 1
+>>"%D%\treino.cfg" echo sv_grenade_trajectory_prac_pipreview 1
+>>"%D%\treino.cfg" echo bot_kick
+>>"%D%\treino.cfg" echo mp_restartgame 1
+>"%D%\pos.cfg" echo sv_cheats 1
+>>"%D%\pos.cfg" echo sv_allow_annotations_access_level 2
+>>"%D%\pos.cfg" echo sv_allow_annotations 1
+>>"%D%\pos.cfg" echo annotation_load granada
+>>"%D%\pos.cfg" echo exec demos/pos.txt
+>"%D%\guia.cfg" echo sv_cheats 1
+>>"%D%\guia.cfg" echo sv_allow_annotations_access_level 2
+>>"%D%\guia.cfg" echo sv_allow_annotations 1
+>>"%D%\guia.cfg" echo annotation_load demo
+>"%D%\ligado.txt" echo versao 2
+if not exist "%D%\guia.cfg" exit /b 1
+exit /b 0
 
 :testa
 if defined JOGO exit /b 0
