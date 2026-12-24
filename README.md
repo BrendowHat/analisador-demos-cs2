@@ -31,3 +31,5 @@ Depois de mudar algo, rode `python3 monta.py` dentro de `fonte`.
 - Sons do replay: gerados com [sound-studio, de ConardLi](https://github.com/ConardLi/garden-skills), licença MIT.
 - Leitura das demos: [demoparser](https://github.com/LaihoE/demoparser), de LaihoE, licença MIT (cópia em `fonte/leitor/LICENSE-demoparser`), com adaptação para o navegador.
 - Radares dos mapas e Counter-Strike 2: propriedade da Valve. Este projeto não tem ligação com a Valve.
+
+Fontes embutidas: Anton e Saira Semi Condensed, sob a licença SIL Open Font License 1.1 (https://openfontlicense.org).
