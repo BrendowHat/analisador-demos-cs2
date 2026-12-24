@@ -345,6 +345,11 @@ function setasR(){const e=$('rs'),m=e.scrollWidth-e.clientWidth;$('rsw').classLi
 $('rs').addEventListener('scroll',setasR,{passive:true});for(const[i,d]of[['ra',-1],['rp',1]])$(i).onclick=()=>$('rs').scrollBy({left:d*$('rs').clientWidth*.8,behavior:REDUZ.matches?'auto':'smooth'});new ResizeObserver(()=>{setasR();focaveis()}).observe($('rs'));
 // ---------- mover o mapa sem arrastar
 $('pad').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;const[dx,dy]=b.dataset.m.split(',').map(Number);if(seg!=null&&v==='rep')segue(null);alvo=limita({z:alvo.z,x:alvo.x+dx*CW*.3,y:alvo.y+dy*CH*.3});if(REDUZ.matches)cam={...alvo};pede()};
+// W A S D: anda enquanto a tecla está apertada; na diagonal, na mesma velocidade
+const WS4={KeyW:[0,1],KeyA:[1,0],KeyS:[0,-1],KeyD:[-1,0]},apert=new Set;let andaR=0;
+function anda(q0){andaR=0;if(!D||!apert.size)return;const q=performance.now(),dt=Math.min(.05,(q-q0)/1000);let dx=0,dy=0;for(const c of apert){dx+=WS4[c][0];dy+=WS4[c][1]}const m=Math.hypot(dx,dy);if(m){const v=Math.max(CW,CH)*.9*dt/m;alvo=limita({z:alvo.z,x:alvo.x+dx*v,y:alvo.y+dy*v});cam={...alvo};pede()}andaR=requestAnimationFrame(()=>anda(q))}
+addEventListener('keydown',e=>{if(!WS4[e.code]||!letras||!D||e.ctrlKey||e.metaKey||e.altKey||$('app').hidden||!['rep','gra','cal'].includes(v)||document.querySelector('dialog[open]')||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;e.preventDefault();if(alvo.z<=1.05)return void(e.repeat||aviso('Dê zoom no mapa para mover com W A S D.'));if(seg!=null&&v==='rep')segue(null);apert.add(e.code);if(!andaR){const q=performance.now();andaR=requestAnimationFrame(()=>anda(q))}});
+addEventListener('keyup',e=>apert.delete(e.code));addEventListener('blur',()=>apert.clear());document.addEventListener('visibilitychange',()=>apert.clear());
 // ---------- filtros recolhidos: no celular, o time entra junto
 const arruma=()=>{$('mfc').querySelector('#btm')?largo.matches&&$('mf').before($('btm')):!largo.matches&&$('mfc').prepend($('btm'))};arruma();largo.addEventListener('change',arruma);
 new ResizeObserver(()=>document.documentElement.style.setProperty('--topo',$('top').offsetHeight+'px')).observe($('top'));
