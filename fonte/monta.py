@@ -2,5 +2,5 @@ import gzip,base64
 R=lambda p:open(p,encoding='utf8').read()
 h=R('modelo.html')
 w=R('leitor/demoparser2.js')+'\n'+R('motor.js')+'\n'+R('trab.js');assert '</script' not in w
-h=h.replace('@@WASM@@',base64.b64encode(gzip.compress(open('leitor/demoparser2_bg.wasm','rb').read(),9)).decode()).replace('@@WORKER@@',w).replace('@@MAPAS@@',R('radares.json')).replace('@@SONS@@',R('sons.json')).replace('@@FONTES@@',R('fontes.css')).replace('@@TELA@@',R('tela.js'))
+h=h.replace('@@WASM@@',base64.b64encode(gzip.compress(open('leitor/demoparser2_bg.wasm','rb').read(),9)).decode()).replace('@@WORKER@@',w).replace('@@MAPAS@@',R('radares.json')).replace('@@SONS@@',R('sons.json')).replace('@@FONTES@@',R('fontes.css')).replace('@@ICONES@@',R('icones2.json')).replace('@@TATICA@@',R('tatica.js')).replace('@@TELA@@',R('tela.js'))
 open('../index.html','w',encoding='utf8').write(h);print(len(h)/1e6,'MB')
