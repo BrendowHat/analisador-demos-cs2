@@ -20,12 +20,14 @@ O site é o `index.html`, gerado a partir da pasta `fonte`:
 - `tela.js`: replay, filtros e interação
 - `motor.js`: cálculos sobre a demo
 - `trab.js`: leitura em segundo plano
+- `sons.json`: sons do replay
 - `leitor/`: leitor de demos compilado para o navegador
 
 Depois de mudar algo, rode `python3 monta.py` dentro de `fonte`.
 
 ## Créditos
 
-- Diretrizes de interface: [skills de Emil Kowalski](https://github.com/emilkowalski/skills), licença MIT.
+- Diretrizes de interface: [skills de Emil Kowalski](https://github.com/emilkowalski/skills) e [web-design-engineer, de ConardLi](https://github.com/ConardLi/garden-skills), licença MIT.
+- Sons do replay: gerados com [sound-studio, de ConardLi](https://github.com/ConardLi/garden-skills), licença MIT.
 - Leitura das demos: [demoparser](https://github.com/LaihoE/demoparser), de LaihoE, licença MIT (cópia em `fonte/leitor/LICENSE-demoparser`), com adaptação para o navegador.
 - Radares dos mapas e Counter-Strike 2: propriedade da Valve. Este projeto não tem ligação com a Valve.
