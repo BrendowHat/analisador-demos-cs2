@@ -1,11 +1,13 @@
 // Treino do CS2: anotações de mapa no mesmo formato dos guias oficiais da Valve
 function montaGuia(mapa,itens){
  const id=()=>crypto.randomUUID(),q=s=>'"'+String(s).replace(/[\\"]/g,"'").replace(/\s+/g,' ').trim()+'"',f=v=>{const s=(+v).toFixed(6).replace(/0+$/,'');return s.endsWith('.')?s+'0':s},v3=a=>`[ ${a.map(f).join(', ')} ]`,COR={smoke:[235,235,240],flash:[255,226,90],molotov:[255,112,40],incendiary:[255,112,40],he:[150,230,70],decoy:[170,170,180]},txt=(k,t,s,a,b)=>`\t\t${k} = \n\t\t{\n\t\t\tText = ${q(t)}\n\t\t\tFontSize = ${s}\n\t\t\tFadeInDist = ${f(a)}\n\t\t\tFadeOutDist = ${f(b)}\n\t\t\tShowBackground = ${!!t}\n\t\t}\n`;
- let n=0,o='';const no=(sub,i,pos,ang,extra,off,face,t,d,fd,cor)=>{o+=`\tMapAnnotationNode${n++} = \n\t{\n\t\tEnabled = true\n\t\tType = "grenade"\n\t\tId = "${i}"\n\t\tSubType = "${sub}"\n\t\tPosition = ${v3(pos)}\n\t\tAngles = ${v3(ang)}\n\t\tVisiblePfx = true\n\t\tColor = [ ${cor.join(', ')} ]\n\t\tTextPositionOffset = ${v3(off)}\n\t\tTextFacePlayer = ${face}\n\t\tTextHorizontalAlign = "center"\n\t\tRevealOnSuccess = false\n${txt('Title',t,fd[0],fd[1],fd[2])}${txt('Desc',d,fd[4],fd[3],fd[2])}${extra}\t}\n`};
+ let n=0,o='';const no=(sub,i,pos,ang,extra,off,face,t,d,fd,cor,tipo='grenade')=>{o+=`\tMapAnnotationNode${n++} = \n\t{\n\t\tEnabled = true\n\t\tType = "${tipo}"\n\t\tId = "${i}"\n\t\tSubType = "${sub}"\n\t\tPosition = ${v3(pos)}\n\t\tAngles = ${v3(ang)}\n\t\tVisiblePfx = true\n\t\tColor = [ ${cor.join(', ')} ]\n\t\tTextPositionOffset = ${v3(off)}\n\t\tTextFacePlayer = ${face}\n\t\tTextHorizontalAlign = "center"\n\t\tRevealOnSuccess = false\n${txt('Title',t,fd[0],fd[1],fd[2])}${txt('Desc',d,fd[4],fd[3],fd[2])}${extra}\t}\n`};
  const longe=itens.length>20?260:420;for(const g of itens){const m=id(),cor=COR[g.tipo],[p,y]=g.ang,r=Math.PI/180,olho=g.agachado?46.05:64.06,alvo=[g.pos[0]+100*Math.cos(p*r)*Math.cos(y*r),g.pos[1]+100*Math.cos(p*r)*Math.sin(y*r),g.pos[2]+olho-100*Math.sin(p*r)];
   no('main',m,g.pos,[0,y,0],`\t\tStreakLimitGuidesOn = 2\n\t\tStreakLimitGuidesOff = 2\n\t\tJumpThrow = ${!!g.pulo}\n\t\tGrenadeType = "${g.tipo}"\n`,[0,0,60+18*(g.nivel||0)],true,g.titulo,'',[85,longe,40,300,60],cor);
   no('aim_target',id(),alvo,[p,y,0],`\t\tMasterNodeId = "${m}"\n`,[0,0,30],false,g.titulo,g.como,[90,50,-1,50,60],cor);
-  no('destination',id(),g.cai,[p,y,0],`\t\tMasterNodeId = "${m}"\n\t\tDistanceThreshold = ${f(g.raio)}\n`,[0,0,0],false,'','',[75,50,-1,50,75],cor)}
+  no('destination',id(),g.cai,[p,y,0],`\t\tMasterNodeId = "${m}"\n\t\tDistanceThreshold = ${f(g.raio)}\n`,[0,0,0],false,'','',[75,50,-1,50,75],cor);
+  // em movimento: linha no chão do começo até onde solta. Cada ponto aponta para o seguinte e o CS2 põe a seta no último trecho
+  if(g.fim){const C=[g.pos,...g.via,g.fim],I=C.map(id);C.forEach((c,i)=>no(i?'aim_target':'main',I[i],[c[0],c[1],c[2]+2],[90,0,0],I[i+1]?`\t\tMasterNodeId = "${I[i+1]}"\n`:'',[0,0,0],false,'','',[75,50,-1,50,75],cor,'line'));no('',id(),g.fim,[0,y,0],'',[0,0,45+18*(g.nivel||0)],true,g.pulo?'Pule e solte aqui':'Solte aqui','',[75,longe,40,300,60],cor,'position')}}
  return`<!-- kv3 encoding:text:version{e21c7f3c-8a33-41c5-9977-a76d3a32aa0d} format:generic:version{7412167c-06e9-4698-aff2-e63eb59037e7} -->\n{\n\tMapName = "${mapa}"\n\tWorkshopSubmissionID = ""\n\tScreenText = \n\t{\n\t}\n${o}}\n`}
 // Limpa o treino: junta repetidas, tira as que ficam coladas (o jogo mostra as setas de todas juntas) e separa os textos em alturas
 function arrumaGuia(L,modo,max){
@@ -18,6 +20,8 @@ function arrumaGuia(L,modo,max){
  const T=['smoke','flash','molotov','incendiary','he','decoy'];S.sort((a,b)=>T.indexOf(a.tipo)-T.indexOf(b.tipo)||b.n-a.n);
  S.forEach((g,i)=>{const oc=S.slice(0,i).filter(q=>d(q.pos,g.pos)<130&&Math.abs(q.pos[2]-g.pos[2])<90).map(q=>q.nivel);let k=0;while(oc.includes(k))k++;g.nivel=k});
  return{S,fora:L.length-S.length}}
+// O CS2 para em 300 marcas: parada usa 3; em movimento, mais a linha e o ponto de soltar
+const marcas=g=>3+(g.fim?g.via.length+3:0),cabemNoCS=S=>{let s=0;return S.filter(g=>(s+=marcas(g))<=300)};
 // F9 e F7: cada granada vira um apelido que leva até ela e aponta para a próxima
 function montaLista(S){const W={smoke:'smokegrenade',flash:'flashbang',he:'hegrenade',molotov:'molotov',incendiary:'incgrenade',decoy:'decoy'},n=S.length,z=v=>(+v).toFixed(2);
  return S.map((g,i)=>`alias ad_${i+1} "setpos ${z(g.pos[0])} ${z(g.pos[1])} ${z(g.pos[2]+2)}; setang ${z(g.ang[0])} ${z(g.ang[1])} 0; give weapon_${W[g.tipo]}; alias ad_prox ad_${(i+1)%n+1}; alias ad_ant ad_${(i-1+n)%n+1}"`).join('\n')+`\nalias ad_prox ad_1\nalias ad_ant ad_${n}\n`}
