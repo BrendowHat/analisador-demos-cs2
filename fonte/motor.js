@@ -30,7 +30,7 @@ function analisar(D, avisa, mapas){
  const base=new Map([...P].filter(([,p])=>p.r===0).map(([s,p])=>[s,p.tm])),swap=R.map(r=>{let k=0;for(const[s,tm]of base){const i=at(r.s,s);if(i!=null)k+=C.team_num[i]===tm?1:-1}return k<0});
  for(const p of P.values())p.t=(p.tm===2)!==swap[p.r]?0:1;
  const nome=k=>{const m={};for(const p of P.values())if(p.t===k&&p.clan&&!/^(terrorist|counter-?terrorist|ct|t)s?$/i.test(p.clan))m[p.clan]=(m[p.clan]||0)+1;return Object.entries(m).sort((a,b)=>b[1]-a[1])[0]?.[0]};
- let teams=[nome(0)||'Time que começou TR',nome(1)||'Time que começou CT'];if(teams[0]===teams[1])teams=['Time que começou TR','Time que começou CT'];
+ let teams=[nome(0)||'Time 1',nome(1)||'Time 2'];if(teams[0]===teams[1])teams=['Time 1','Time 2'];
  const ids=[...P.keys()].sort((a,b)=>P.get(a).t-P.get(b).t||P.get(a).name.localeCompare(P.get(b).name)),ix=Object.fromEntries(ids.map((s,i)=>[s,i])),side=(r,j)=>(P.get(ids[j]).t===0)!==swap[r.n-1]?'T':'CT';
  const wd=C.active_weapon_name.d,rle=a=>{const o=[];a.forEach((v,i)=>{if(!o.length||o[o.length-1][1]!==v)o.push([i,v])});return o};
  for(const r of R){r.team={T:swap[r.n-1]?1:0,CT:swap[r.n-1]?0:1};r.eq={T:0,CT:0};r.pl=[];r.kills=[];r.shots=[];
