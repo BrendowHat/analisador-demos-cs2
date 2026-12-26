@@ -1,6 +1,6 @@
 # traz as texturas da segunda camada (csgo_environment_blend) que o exportador não gravou
 import pickle,vpk,subprocess,os,sys
-M=sys.argv[1];D0=f'{M}x/maps/{M}/worldnodes/';U='/mnt/user-data/uploads/csgo/';D=vpk.open(U+'pak01_dir.vpk');S={f.rsplit('/',1)[-1]:f for f in D if f.endswith('vtex_c')};mats,G=pickle.load(open(f'{M}.pk','rb'));fa={};n=0
+M=sys.argv[1];D0="d2m/maps/de_dust2/worldnodes/" if M=="de_dust2" else f"{M}x/maps/{M}/worldnodes/";U='/mnt/user-data/uploads/csgo/';D=vpk.open(U+'pak01_dir.vpk');S={f.rsplit('/',1)[-1]:f for f in D if f.endswith('vtex_c')};mats,G=pickle.load(open(f'{M}.pk','rb'));fa={};n=0
 for k,(i,mt,v) in mats.items():
     if v.get('ShaderName')!='csgo_environment_blend.vfx':continue
     t=v.get('TextureParams',{}).get('g_tColor2')

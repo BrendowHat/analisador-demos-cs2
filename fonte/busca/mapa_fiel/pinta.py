@@ -5,7 +5,7 @@ from scipy import ndimage as nd
 Image.MAX_IMAGE_PIXELS=None
 M=sys.argv[1];O='/root/vis/real/';os.makedirs(O,exist_ok=True);RD=json.load(open('/root/v18/radares.json'))[M];D='d2m/maps/de_dust2/worldnodes/' if M=='de_dust2' else f'{M}x/maps/{M}/worldnodes/'
 mats,G=pickle.load(open(f'{M}.pk','rb'))
-_F=json.load(open(f'{M}.masc')) if os.path.exists(f'{M}.masc') else {};_k=list(mats);G=[(*g[:6],1+(np.array(g[6])-1)*_F.get(_k[g[0]],1),*g[7:]) for g in G]
+import tinta;G=tinta.aplica(M,mats,G)
 b=open(f'{M}.vis','rb').read();nh=struct.unpack('<I',b[4:8])[0];H=json.loads(b[8:8+nh]);MT=H['mat'];o=8+nh+H['tam'][0]+H['tam'][1]
 lz=cv2.cvtColor(cv2.imdecode(np.frombuffer(b[o:o+H['tam'][2]],'u1'),1),cv2.COLOR_BGR2RGB);sz=cv2.imdecode(np.frombuffer(b[o+H['tam'][2]:o+H['tam'][2]+H['tam'][3]],'u1'),0)
 b=open(f'{M}.tex','rb').read();nh=struct.unpack('<I',b[4:8])[0];T=json.loads(b[8:8+nh]);TX=[];o=8+nh
@@ -19,7 +19,7 @@ esc=json.load(open(f'{M}.esc')) if os.path.exists(f'{M}.esc') else 1.14284
 G=[g for g in G if MT[g[0]]['al']!=2 and 'water_black' not in MT[g[0]]['n']]
 P=np.concatenate([g[1] for g in G]).astype('f4');N=np.concatenate([g[2] for g in G]).astype('f4');U=np.concatenate([g[3] for g in G]).astype('f4');L=np.concatenate([g[4]*esc if g[4] is not None else np.full((len(g[1]),2),-1.) for g in G]).astype('f4');B=np.concatenate([g[5] for g in G]).astype('f4')
 c=0;I=[];mt=[];ti=[]
-for g in G:I.append(g[7]+c);c+=len(g[1]);mt.append(np.full(len(g[7])//3,g[0]));ti.append(np.repeat(np.array(g[6],'f4')[None],len(g[7])//3,0))
+for g in G:I.append(g[7]+c);c+=len(g[1]);mt.append(np.full(len(g[7])//3,g[0]));ti.append((g[6][g[7]].reshape(-1,3,3).mean(1) if g[6].ndim==2 else np.repeat(g[6][None],len(g[7])//3,0)))
 I=np.concatenate(I).astype('u4').reshape(-1,3);mt=np.concatenate(mt);CH=np.flatnonzero(np.array([m['al'] for m in MT])[mt]==0);IC=np.ascontiguousarray(I[CH]);ti=np.concatenate(ti)
 sol=H.get('sol') or dict(ang=[50,43],cor=[255,222,189],f=2.5);p,y=np.radians(sol['ang']);S=np.array([-np.cos(p)*np.cos(y),-np.cos(p)*np.sin(y),np.sin(p)],'f4');Sc=(np.array(sol['cor'])/255.)**2.2*sol['f']
 def am(im,uv,wrap):

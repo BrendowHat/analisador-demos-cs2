@@ -3,8 +3,8 @@ import sys,io,struct,json,gzip,pickle,os,numpy as np,meshoptimizer as mo,OpenEXR
 from PIL import Image
 M=sys.argv[1];D='d2m/maps/de_dust2/worldnodes/' if M=='de_dust2' else f'{M}x/maps/{M}/worldnodes/';J=json.load(open(D+'n0.gltf'));mats,G=pickle.load(open(f'{M}.pk','rb'))
 # a tinta do modelo só pega onde a máscara do material deixa (masc.py)
-if os.path.exists(f'{M}.masc'):
-    _F=json.load(open(f'{M}.masc'));_k=list(mats);G=[(*g[:6],1+(np.array(g[6])-1)*_F.get(_k[g[0]],1),*g[7:]) for g in G]
+if os.path.exists(f'{M}.mapa'):
+    import tinta;G=tinta.aplica(M,mats,G)
 nomes={}
 for im in J.get('images',[]):nomes[im['uri'].rsplit('.',1)[0].lower()]=im['uri']
 arq=lambda t:(lambda b:nomes.get(b) or (b+'.png' if os.path.exists(D+b+'.png') else None))(t.rsplit('.',1)[0].lower()) if t else None
@@ -49,7 +49,7 @@ G.sort(key=lambda g:(MT[g[0]]['al'],g[0]));P=np.concatenate([g[1] for g in G]);m
 V=np.zeros(n,np.dtype([('p','<u2',3),('m','<u2'),('u','<i2',2),('l','<u2',2),('t','u1',4),('n','i1',4)]))
 V['p']=np.round((P-mn)/ex*65535);V['m']=np.concatenate([np.full(len(g[1]),g[0]) for g in G]);U=np.concatenate([g[3] for g in G]);es=1024.;print('uv max',np.abs(U).max(),'corta',(np.abs(U)>31.9).mean());V['u']=np.clip(np.round(U*es),-32767,32767)
 V['l']=np.concatenate([np.round(np.clip(g[4]*esc,0,1)*65534).astype('u2') if g[4] is not None else np.full((len(g[1]),2),65535,'u2') for g in G])
-V['t'][:,:3]=np.concatenate([np.repeat(np.clip(np.round(np.sqrt(np.clip(g[6],0,1))*255),0,255)[None],len(g[1]),0) for g in G]);V['t'][:,3]=np.concatenate([np.round(np.clip(g[5],0,1)*255) for g in G])
+V['t'][:,:3]=np.concatenate([np.broadcast_to(np.round(np.sqrt(np.clip(g[6],0,1))*255),(len(g[1]),3)) for g in G]);V['t'][:,3]=np.concatenate([np.round(np.clip(g[5],0,1)*255) for g in G])
 V['n'][:,:3]=np.round(np.concatenate([g[2] for g in G])*127);V['n'][:,3]=[0]
 off=0;I=[];lim=[]
 for al in(0,1,2):
