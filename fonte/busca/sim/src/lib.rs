@@ -76,7 +76,7 @@ impl Mapa{
      if let Some(w)=self.chao(x+d[0],y+d[1],z+u,1200.+u){let e=m.entry((k,l)).or_default();if !e.iter().any(|q|(q-w).abs()<9.){e.push(w);fila.push((k,l,w))}break}else{break}}}}
   let mut o:Vec<_>=m.into_iter().flat_map(|((i,j),v)|v.into_iter().map(move|z|(i,j,z))).map(|(i,j,z)|(i,j,z,self.cabe([i as f32*16.,j as f32*16.,z],PE))).collect();o.sort_by(|a,b|(a.0,a.1).cmp(&(b.0,b.1)).then(a.2.total_cmp(&b.2)));o}
  /// tec: 0 parado, 1 agachado, 2 pulo, 3 W apertado junto com o pulo, saindo parado
- pub fn inicio(&self,pe:V,pit:f32,yaw:f32,tec:u32,f:f32)->Est{if (4..=6).contains(&(tec&15)){return match self.corrida(pe,yaw,tec){Some((_,b,v))=>{let(o,z)=if tec&15==6{(89.88,218.6)}else{(64.06,0.)};self.sai_da_mao([b[0],b[1],b[2]+o],[v[0],v[1],z],pit,yaw,f)}None=>Est{p:[0.,0.,-9000.],v:[0.;3],parou:false,b:0,chao:false}}}let y=yaw.to_radians();let(o,v)=match tec{1=>(46.05,[0.;3]),2=>(89.88,[0.,0.,218.6]),3=>(89.88,[30.*y.cos(),30.*y.sin(),218.6]),7=>(72.2,[0.,0.,222.]),_=>(64.06,[0.;3])};
+ pub fn inicio(&self,pe:V,pit:f32,yaw:f32,tec:u32,f:f32)->Est{if (4..=6).contains(&(tec&15))||tec&15==8{return match self.corrida(pe,yaw,tec){Some((_,b,v))=>{let(o,z)=if tec&15==6||tec&15==8{(89.88,218.6)}else{(64.06,0.)};self.sai_da_mao([b[0],b[1],b[2]+o],[v[0],v[1],z],pit,yaw,f)}None=>Est{p:[0.,0.,-9000.],v:[0.;3],parou:false,b:0,chao:false}}}let y=yaw.to_radians();let(o,v)=match tec{1=>(46.05,[0.;3]),2=>(89.88,[0.,0.,218.6]),3=>(89.88,[30.*y.cos(),30.*y.sin(),218.6]),7=>(72.2,[0.,0.,222.]),_=>(64.06,[0.;3])};
   let q=if tec==3{2.5}else{0.};let ol=[pe[0]+q*y.cos(),pe[1]+q*y.sin(),pe[2]+o];self.sai_da_mao(ol,v,pit,yaw,f)}
  /// granada solta com o olho em `ol` e o jogador a `v`
  pub fn sai_da_mao(&self,ol:V,v:V,pit:f32,yaw:f32,f:f32)->Est{let(p,v)=solta(ol,pit,yaw,f,v);let ol=[ol[0],ol[1],ol[2]+f*12.-12.];let d=sub(p,ol);
@@ -108,7 +108,7 @@ impl Mapa{
    let q=[p[0]+d[0],p[1]+d[1],z];match self.varre([q[0],q[1],z+36.6],[0.,0.,-(z-p[2])-19.],h,P){Some(c)if c.n[2]>0.7=>p=[q[0],q[1],z-((z-p[2])+19.)*c.f+1.1],_=>return None}}Some((p,[cy*s,sy*s,0.]))}
  /// onde o pé está ao soltar, onde está quando a granada sai, e a velocidade
  pub fn corrida(&self,pe:V,yaw:f32,tec:u32)->Option<(V,V,V)>{let yaw=if GROSSO.get(){(yaw*2.).round()/2.}else{yaw};let k=(yaw.to_bits(),tec,pe.map(|x|x.to_bits()));if let Some(r)=CORRE.with_borrow(|c|c.get(&k).copied()){return r}
-  let(t,n)=(tec&15,tec>>4&127);let yaw=yaw+45.*(tec>>11&7)as f32;let mx=if t==5{127.4}else{245.};let r=self.corre(pe,yaw,n,mx).and_then(|(a,v)|if t==6{let d=mul(v,7./64.);if self.varre([a[0],a[1],a[2]+36.6+20.],d,[16.,16.,35.5],P).is_some(){None}else{Some((a,add(a,d),v))}}else{self.corre(pe,yaw,n+7,mx).map(|(b,v)|(a,b,v))});
+  let(t,n)=(tec&15,tec>>4&127);let yaw=yaw+45.*(tec>>11&7)as f32;let mx=if t==5||t==8{127.4}else{245.};let r=self.corre(pe,yaw,n,mx).and_then(|(a,v)|if t==6||t==8{let d=mul(v,7./64.);if self.varre([a[0],a[1],a[2]+36.6+20.],d,[16.,16.,35.5],P).is_some(){None}else{Some((a,add(a,d),v))}}else{self.corre(pe,yaw,n+7,mx).map(|(b,v)|(a,b,v))});
   CORRE.with_borrow_mut(|c|{if c.len()>40000{c.clear()}c.insert(k,r);});r}
  /// folga da mira: testa a vizinhança e fica com o centro do maior círculo de acertos (em graus)
  pub fn refina(&self,pe:V,a:Arr,tipo:u32,al:&Alvo)->Option<(Arr,f32,Fim)>{const N:i32=6;const W:usize=(2*N+1)as usize;
