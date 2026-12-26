@@ -4,7 +4,9 @@ from PIL import Image
 from scipy import ndimage as nd
 Image.MAX_IMAGE_PIXELS=None
 M=sys.argv[1];O='/root/vis/real/';os.makedirs(O,exist_ok=True);RD=json.load(open('/root/v18/radares.json'))[M];D='d2m/maps/de_dust2/worldnodes/' if M=='de_dust2' else f'{M}x/maps/{M}/worldnodes/'
-mats,G=pickle.load(open(f'{M}.pk','rb'));b=open(f'{M}.vis','rb').read();nh=struct.unpack('<I',b[4:8])[0];H=json.loads(b[8:8+nh]);MT=H['mat'];o=8+nh+H['tam'][0]+H['tam'][1]
+mats,G=pickle.load(open(f'{M}.pk','rb'))
+_F=json.load(open(f'{M}.masc')) if os.path.exists(f'{M}.masc') else {};_k=list(mats);G=[(*g[:6],1+(np.array(g[6])-1)*_F.get(_k[g[0]],1),*g[7:]) for g in G]
+b=open(f'{M}.vis','rb').read();nh=struct.unpack('<I',b[4:8])[0];H=json.loads(b[8:8+nh]);MT=H['mat'];o=8+nh+H['tam'][0]+H['tam'][1]
 lz=cv2.cvtColor(cv2.imdecode(np.frombuffer(b[o:o+H['tam'][2]],'u1'),1),cv2.COLOR_BGR2RGB);sz=cv2.imdecode(np.frombuffer(b[o+H['tam'][2]:o+H['tam'][2]+H['tam'][3]],'u1'),0)
 b=open(f'{M}.tex','rb').read();nh=struct.unpack('<I',b[4:8])[0];T=json.loads(b[8:8+nh]);TX=[];o=8+nh
 for k in T['tam']:TX.append(b[o:o+k]);o+=k

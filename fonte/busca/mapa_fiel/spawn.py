@@ -1,6 +1,6 @@
 import re,json
 O={}
-for m in 'dust2 mirage ancient anubis nuke overpass train vertigo cache'.split():
+for m in 'dust2 mirage ancient anubis nuke overpass train vertigo cache inferno'.split():
     E=open(f'm/de_{m}.ents').read();R={'T':[],'CT':[]}
     for b in re.split(r'\n\t*values = ',E)[1:]:
         c=re.search(r'classname = "(info_player_(?:counter)?terrorist)"',b)

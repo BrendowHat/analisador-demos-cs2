@@ -2,6 +2,9 @@
 import sys,io,struct,json,gzip,pickle,os,numpy as np,meshoptimizer as mo,OpenEXR,cv2
 from PIL import Image
 M=sys.argv[1];D='d2m/maps/de_dust2/worldnodes/' if M=='de_dust2' else f'{M}x/maps/{M}/worldnodes/';J=json.load(open(D+'n0.gltf'));mats,G=pickle.load(open(f'{M}.pk','rb'))
+# a tinta do modelo só pega onde a máscara do material deixa (masc.py)
+if os.path.exists(f'{M}.masc'):
+    _F=json.load(open(f'{M}.masc'));_k=list(mats);G=[(*g[:6],1+(np.array(g[6])-1)*_F.get(_k[g[0]],1),*g[7:]) for g in G]
 nomes={}
 for im in J.get('images',[]):nomes[im['uri'].rsplit('.',1)[0].lower()]=im['uri']
 arq=lambda t:(lambda b:nomes.get(b) or (b+'.png' if os.path.exists(D+b+'.png') else None))(t.rsplit('.',1)[0].lower()) if t else None
@@ -21,7 +24,7 @@ def tex(u,gr,cn=False):
 R=[]
 for nm,(i,mt,v) in mats.items():
     tp=v.get('TextureParams',{});fp=v.get('FloatParams',{});ip=v.get('IntParams',{});sh=v.get('ShaderName','');gr='lightmapped' in sh or area[i]>6e4
-    a=cor(mt);b=arq(tp.get('g_tLayer2Color')) if ip.get('F_LAYERS') else None;m=arq(tp.get('g_tBlendModulation')) if b else None
+    a=cor(mt);b=arq(tp.get('g_tLayer2Color')) if ip.get('F_LAYERS') else arq(tp.get('g_tColor2','').rsplit('/',1)[-1] or None) if sh=='csgo_environment_blend.vfx' and os.path.exists(f'{M}.masc') else None;m=arq(tp.get('g_tBlendModulation')) if b else None
     al=2 if mt.get('alphaMode')=='BLEND' else 1 if mt.get('alphaMode')=='MASK' or ip.get('F_ALPHA_TEST') else 0
     t1=v.get('VectorParams',{}).get('g_vLayer1Tint',[1]*4)[:3] if 'lightmapped' in sh else [1]*3;t2=v.get('VectorParams',{}).get('g_vLayer2Tint',[1]*4)[:3]
     R.append(dict(n=nm,a=tex(a,gr),b=tex(b,gr),m=tex(m,False,True),al=al,s=fp.get('g_flBlendSoftness',.1),fb=ip.get('F_FANCY_BLENDING',0),t1=t1,t2=t2))

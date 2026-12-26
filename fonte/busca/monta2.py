@@ -1,7 +1,7 @@
 import json,re,os,shutil,subprocess
 R=lambda p:open(p,encoding='utf8').read();O='/root/v18site';G='/root/g3d/m/'
 os.makedirs(O+'/busca',exist_ok=True);L={}
-for m in 'de_dust2 de_mirage de_ancient de_anubis de_nuke de_overpass de_train de_vertigo de_cache'.split():
+for m in 'de_dust2 de_mirage de_ancient de_anubis de_nuke de_overpass de_train de_vertigo de_cache de_inferno'.split():
     j=json.load(open(G+m+'.json'));L[m]={'sp':json.load(open('/root/g3d/spawns.json'))[m],'lug':[l for l in j['lug'] if l[0]],'nasc':[[round(v,1) for v in p] for p in j['nasc'][:4]]}
     if os.path.exists(G+m+'.c3d.gz'):shutil.copy(G+m+'.c3d.gz',f'{O}/busca/{m}.c3d')
 shutil.copy('/tmp/wt/wasm32-unknown-unknown/release/sim.wasm',O+'/busca/sim.wasm')
