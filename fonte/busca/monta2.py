@@ -7,6 +7,7 @@ for m in 'de_dust2 de_mirage de_ancient de_anubis de_nuke de_overpass de_train d
 shutil.copy('/tmp/wt/wasm32-unknown-unknown/release/sim.wasm',O+'/busca/sim.wasm')
 M={k:v for k,v in json.loads(R('radares.json')).items() if k in L};I=json.loads(R('icones2.json'));t=R('tela.js');i=t.index("const N={BombsiteC");nm=t[i:t.index('toLowerCase();',i)+14]
 J=lambda o:json.dumps(o,ensure_ascii=False,separators=(',',':')).replace('</','<\\/')
-h=R('busca.html')
-for a,b in(('FONTES',R('fontes.css')),('TRAB',J(R('busca_w.js'))),('MAPAS',J(M)),('LUG',J(L)),('ICONES',J({k:I[k] for k in('smokegrenade','flashbang','molotov','hegrenade')})),('NM',nm),('GUIA',R('guia.js')),('LIGA',R('liga.js')),('3D',re.sub(r'\nexport[^\n]*','',open('/root/vis/nm/node_modules/meshoptimizer/meshopt_decoder.mjs').read())+'\n'+R('busca3v.js')+R('busca3d.js')),('BUSCA',R('busca.js'))):assert h.count('@@'+a+'@@')==1;h=h.replace('@@'+a+'@@',b)
+import sys;sys.path.insert(0,'/root/v18');import menu
+h=menu.poe(R('busca.html'))
+for a,b in(('FONTES',R('fontes.css')),('TRAB',J(R('busca_w.js'))),('MAPAS',J(M)),('LUG',J(L)),('ICONES',J({k:I[k] for k in('smokegrenade','flashbang','molotov','hegrenade')})),('NM',nm),('GUIA',R('guia.js')),('LIGA',R('liga.js')),('3D',re.sub(r'\nexport[^\n]*','',open('/root/vis/nm/node_modules/meshoptimizer/meshopt_decoder.mjs').read())+'\n'+R('busca3v.js')+R('corpos3d.js')+R('busca3d.js')),('BUSCA',R('busca.js').replace('// ---------- granadas salvas neste navegador',R('bonecos.js')+'// ---------- granadas salvas neste navegador',1))):assert h.count('@@'+a+'@@')==1;h=h.replace('@@'+a+'@@',b)
 open(O+'/lineups.html','w',encoding='utf8').write(h);open(O+'/granada.html','w',encoding='utf8').write('<!DOCTYPE html><html lang="pt-BR"><meta charset="utf-8"><title>Lineups</title><script>location.replace("lineups.html"+location.search+location.hash)</script><p><a href="lineups.html">Abrir Lineups</a></p></html>');print(len(h)/1e6,'MB')
