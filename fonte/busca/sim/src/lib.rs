@@ -76,7 +76,7 @@ impl Mapa{
      if let Some(w)=self.chao(x+d[0],y+d[1],z+u,1200.+u){let e=m.entry((k,l)).or_default();if !e.iter().any(|q|(q-w).abs()<9.){e.push(w);fila.push((k,l,w))}break}else{break}}}}
   let mut o:Vec<_>=m.into_iter().flat_map(|((i,j),v)|v.into_iter().map(move|z|(i,j,z))).map(|(i,j,z)|(i,j,z,self.cabe([i as f32*16.,j as f32*16.,z],PE))).collect();o.sort_by(|a,b|(a.0,a.1).cmp(&(b.0,b.1)).then(a.2.total_cmp(&b.2)));o}
  /// tec: 0 parado, 1 agachado, 2 pulo, 3 W apertado junto com o pulo, saindo parado
- pub fn inicio(&self,pe:V,pit:f32,yaw:f32,tec:u32,f:f32)->Est{let y=yaw.to_radians();let(o,v)=match tec{1=>(46.05,[0.;3]),2=>(89.88,[0.,0.,218.6]),3=>(89.88,[30.*y.cos(),30.*y.sin(),218.6]),_=>(64.06,[0.;3])};
+ pub fn inicio(&self,pe:V,pit:f32,yaw:f32,tec:u32,f:f32)->Est{if tec&15>=4{return match self.corrida(pe,yaw,tec){Some((_,b,v))=>{let(o,z)=if tec&15==6{(89.88,218.6)}else{(64.06,0.)};self.sai_da_mao([b[0],b[1],b[2]+o],[v[0],v[1],z],pit,yaw,f)}None=>Est{p:[0.,0.,-9000.],v:[0.;3],parou:false,b:0,chao:false}}}let y=yaw.to_radians();let(o,v)=match tec{1=>(46.05,[0.;3]),2=>(89.88,[0.,0.,218.6]),3=>(89.88,[30.*y.cos(),30.*y.sin(),218.6]),_=>(64.06,[0.;3])};
   let q=if tec==3{2.5}else{0.};let ol=[pe[0]+q*y.cos(),pe[1]+q*y.sin(),pe[2]+o];self.sai_da_mao(ol,v,pit,yaw,f)}
  /// granada solta com o olho em `ol` e o jogador a `v`
  pub fn sai_da_mao(&self,ol:V,v:V,pit:f32,yaw:f32,f:f32)->Est{let(p,v)=solta(ol,pit,yaw,f,v);let ol=[ol[0],ol[1],ol[2]+f*12.-12.];let d=sub(p,ol);
@@ -92,10 +92,22 @@ impl Mapa{
 
 // ---------- busca
 #[derive(Clone,Copy)]pub struct Arr{pub yaw:f32,pub pit:f32,pub tec:u32,pub f:f32}
-pub struct Alvo{pub c:Vec<[f32;4]>,pub dz:f32}
+pub struct Alvo{pub c:Vec<[f32;4]>,pub dz:f32,pub olho:Vec<V>,pub min:f32}
+pub const ALC:f32=1400.;
+thread_local!{static CORRE:std::cell::RefCell<std::collections::HashMap<(u32,u32,[u32;3]),Option<(V,V,V)>>> =std::cell::RefCell::new(std::collections::HashMap::new());static GROSSO:std::cell::Cell<bool> =const{std::cell::Cell::new(false)};}
 impl Alvo{pub fn tem(&self,p:V)->bool{self.c.iter().any(|c|{let(x,y)=(p[0]-c[0],p[1]-c[1]);x*x+y*y<=c[3]*c[3]&&(p[2]-c[2]).abs()<self.dz})}}
 impl Mapa{
- pub fn acerta(&self,pe:V,a:Arr,tipo:u32,al:&Alvo)->(bool,Fim){let f=self.voa(self.inicio(pe,a.pit,a.yaw,a.tec,a.f),tipo,|_|{});(f.ok&&al.tem(f.p),f)}
+ pub fn acerta(&self,pe:V,a:Arr,tipo:u32,al:&Alvo)->(bool,Fim){let f=self.voa(self.inicio(pe,a.pit,a.yaw,a.tec,a.f),tipo,|_|{});(f.ok&&if al.olho.is_empty(){al.tem(f.p)}else{self.cega(f.p,&al.olho,al.min)>=al.min},f)}
+ /// parte dos olhos que veem o estouro da bang; desiste cedo quando já não chega ao mínimo
+ pub fn cega(&self,p:V,o:&[V],min:f32)->f32{let n=o.len();let erra=((1.-min)*n as f32).floor()as usize;let(mut v,mut x)=(0,0);for e in o{let d=sub(*e,p);if dot(d,d)<ALC*ALC&&self.varre(p,mul(d,0.995),[0.;3],VIS).is_none(){v+=1}else{x+=1;if x>erra{return 0.}}}v as f32/n.max(1)as f32}
+ /// corre reto por `n` passos de 1/64 s, no ritmo do CS2; None se bater em parede ou cair
+ pub fn corre(&self,pe:V,yaw:f32,n:u32,mx:f32)->Option<(V,V)>{let(sy,cy)=yaw.to_radians().sin_cos();let mut p=pe;let mut s=0f32;for _ in 0..n{s=(s-s.max(80.)*5.2/64.).max(0.);s+=(mx-s).min(5.5*245./64.).max(0.);let d=[cy*s/64.,sy*s/64.,0.];let h=[16.,16.,35.5];let mut z=p[2];
+   if self.varre([p[0],p[1],z+36.6],d,h,P).is_some(){z+=18.;if self.varre([p[0],p[1],z+36.6],d,h,P).is_some(){return None}}
+   let q=[p[0]+d[0],p[1]+d[1],z];match self.varre([q[0],q[1],z+36.6],[0.,0.,-(z-p[2])-19.],h,P){Some(c)if c.n[2]>0.7=>p=[q[0],q[1],z-((z-p[2])+19.)*c.f+1.1],_=>return None}}Some((p,[cy*s,sy*s,0.]))}
+ /// onde o pé está ao soltar, onde está quando a granada sai, e a velocidade
+ pub fn corrida(&self,pe:V,yaw:f32,tec:u32)->Option<(V,V,V)>{let yaw=if GROSSO.get(){(yaw*2.).round()/2.}else{yaw};let k=(yaw.to_bits(),tec,pe.map(|x|x.to_bits()));if let Some(r)=CORRE.with_borrow(|c|c.get(&k).copied()){return r}
+  let(t,n)=(tec&15,tec>>4);let mx=if t==5{127.4}else{245.};let r=self.corre(pe,yaw,n,mx).and_then(|(a,v)|if t==6{let d=mul(v,7./64.);if self.varre([a[0],a[1],a[2]+36.6+20.],d,[16.,16.,35.5],P).is_some(){None}else{Some((a,add(a,d),v))}}else{self.corre(pe,yaw,n+7,mx).map(|(b,v)|(a,b,v))});
+  CORRE.with_borrow_mut(|c|{if c.len()>40000{c.clear()}c.insert(k,r);});r}
  /// folga da mira: testa a vizinhança e fica com o centro do maior círculo de acertos (em graus)
  pub fn refina(&self,pe:V,a:Arr,tipo:u32,al:&Alvo)->Option<(Arr,f32,Fim)>{const N:i32=12;let p=0.15f32;let w=(2*N+1)as usize;let cy=1./a.pit.to_radians().cos().max(0.2);let mut g=vec![false;w*w];
   let at=|i:i32,j:i32|Arr{yaw:a.yaw+i as f32*p*cy,pit:(a.pit+j as f32*p).clamp(-89.,89.),..a};
@@ -121,7 +133,7 @@ pub fn abre(b:&[u8])->(Vec<Tri>,Vec<[f32;3]>,Vec<u8>){let u=|i:usize|u32::from_l
  let t=(0..nt).map(|i|{let v=[0,1,2].map(|k|vs[idx[i*3+k]as usize]);Tri{v,n:norm(cross(sub(v[1],v[0]),sub(v[2],v[0]))),a:b[p+i]}}).collect();p+=nt;let(mut c,mut e)=(Vec::with_capacity(nc),Vec::with_capacity(nc));let(mut i,mut j,mut z)=(0i64,0i64,0i64);for _ in 0..nc{let di=vz(b,&mut p);if di!=0{j=0}i+=di;j+=vz(b,&mut p);z+=vz(b,&mut p);c.push([i as f32*16.,j as f32*16.,z as f32/2.]);e.push(b[p]);p+=1}(t,c,e)}
 
 // ---------- interface para o navegador
-static mut MAPA:Option<Mapa>=None;static mut CEL:Vec<[f32;3]>=Vec::new();static mut ALVO:Alvo=Alvo{c:Vec::new(),dz:80.};static mut SAI:Vec<f32>=Vec::new();static mut VER:Vec<f32>=Vec::new();
+static mut MAPA:Option<Mapa>=None;static mut CEL:Vec<[f32;3]>=Vec::new();static mut ALVO:Alvo=Alvo{c:Vec::new(),dz:80.,olho:Vec::new(),min:0.};static mut SAI:Vec<f32>=Vec::new();static mut VER:Vec<f32>=Vec::new();
 #[allow(static_mut_refs)]mod web{use super::*;
  #[no_mangle]pub extern "C" fn pede(n:usize)->*mut u8{let mut v=vec![0u8;n];let p=v.as_mut_ptr();std::mem::forget(v);p}
  #[no_mangle]pub unsafe extern "C" fn carrega(p:*mut u8,n:usize)->u32{let b=Vec::from_raw_parts(p,n,n);let(t,c,_)=abre(&b);drop(b);let q=t.len();MAPA=Some(Mapa::novo(t));CEL=c;q as u32}
@@ -132,12 +144,16 @@ static mut MAPA:Option<Mapa>=None;static mut CEL:Vec<[f32;3]>=Vec::new();static 
  #[no_mangle]pub unsafe extern "C" fn malha()->u32{VER.clear();for t in &m().t{if VIS>>t.a&1==1{for v in t.v{VER.extend(v)}}}(VER.len()/9)as u32}
  #[no_mangle]pub unsafe extern "C" fn malha_p()->*const f32{VER.as_ptr()}
  #[no_mangle]pub unsafe extern "C" fn solta_malha(){VER=Vec::new()}
- #[no_mangle]pub unsafe extern "C" fn alvo(p:*const f32,n:usize,dz:f32){ALVO.c=(0..n).map(|i|{let g=|k|*p.add(i*4+k);[g(0),g(1),g(2),g(3)]}).collect();ALVO.dz=dz}
+ #[no_mangle]pub unsafe extern "C" fn alvo(p:*const f32,n:usize,dz:f32){ALVO.c=(0..n).map(|i|{let g=|k|*p.add(i*4+k);[g(0),g(1),g(2),g(3)]}).collect();ALVO.dz=dz;ALVO.olho.clear()}
+ #[no_mangle]pub unsafe extern "C" fn cegar(p:*const f32,n:usize,min:f32){ALVO.olho=(0..n).map(|i|[*p.add(i*3),*p.add(i*3+1),*p.add(i*3+2)]).collect();ALVO.min=min}
+ #[no_mangle]pub unsafe extern "C" fn cegos(x:f32,y:f32,z:f32)->f32{m().cega([x,y,z],&ALVO.olho,0.)}
+ /// pé ao soltar xyz, pé quando a granada sai xyz, velocidade xyz
+ #[no_mangle]pub unsafe extern "C" fn corrida(x:f32,y:f32,z:f32,yaw:f32,tec:u32)->u32{SAI.clear();match m().corrida([x,y,z],yaw,tec){Some((a,b,v))=>{SAI.extend(a);SAI.extend(b);SAI.extend(v);1}None=>0}}
  #[no_mangle]pub unsafe extern "C" fn varrer(x:f32,y:f32,z:f32,a:f32,b:f32,c:f32,hx:f32,hz:f32,masc:u32)->u32{SAI.clear();match m().varre([x,y,z],[a,b,c],[hx,hx,hz],masc){Some(h)=>{SAI.extend([h.f,h.n[0],h.n[1],h.n[2],h.a as f32]);1}None=>0}}
  #[no_mangle]pub unsafe extern "C" fn encosta(x:f32,y:f32,z:f32)->u32{let(p,k)=m().encosta([x,y,z]);SAI.clear();SAI.extend(p);k}
  /// varre uma fatia de direções; cada acerto: yaw, pitch, técnica, força, queda xyz, tempo, quiques
- #[no_mangle]pub unsafe extern "C" fn busca(x:f32,y:f32,z:f32,tipo:u32,tec:u32,f:f32,y0:f32,y1:f32,passo:f32)->u32{SAI.clear();let mut pit=-88f32;while pit<=50.{let py=passo/pit.to_radians().cos().max(0.15);let mut yaw=y0;while yaw<y1{let a=Arr{yaw,pit,tec,f};let(k,q)=m().acerta([x,y,z],a,tipo,&ALVO);if k{SAI.extend([yaw,pit,tec as f32,f,q.p[0],q.p[1],q.p[2],q.t as f32/64.,q.b as f32])}yaw+=py}pit+=passo}(SAI.len()/9)as u32}
- #[no_mangle]pub unsafe extern "C" fn refina(x:f32,y:f32,z:f32,tipo:u32,yaw:f32,pit:f32,tec:u32,f:f32)->u32{SAI.clear();match m().refina([x,y,z],Arr{yaw,pit,tec,f},tipo,&ALVO){Some((a,g,q))=>{let o=if tec==1{46.05}else{64.06};let(mr,ceu)=m().marco([x,y,z+o],a.yaw,a.pit);SAI.extend([a.yaw,a.pit,tec as f32,f,q.p[0],q.p[1],q.p[2],q.t as f32/64.,q.b as f32,g,mr,ceu as u32 as f32]);1}None=>0}}
+ #[no_mangle]pub unsafe extern "C" fn busca(x:f32,y:f32,z:f32,tipo:u32,tec:u32,f:f32,y0:f32,y1:f32,passo:f32)->u32{GROSSO.set(true);SAI.clear();let mut pit=-88f32;while pit<=50.{let py=passo/pit.to_radians().cos().max(0.15);let mut yaw=y0;while yaw<y1{let a=Arr{yaw,pit,tec,f};let(k,q)=m().acerta([x,y,z],a,tipo,&ALVO);if k{SAI.extend([yaw,pit,tec as f32,f,q.p[0],q.p[1],q.p[2],q.t as f32/64.,q.b as f32])}yaw+=py}pit+=passo}GROSSO.set(false);(SAI.len()/9)as u32}
+ #[no_mangle]pub unsafe extern "C" fn refina(x:f32,y:f32,z:f32,tipo:u32,yaw:f32,pit:f32,tec:u32,f:f32)->u32{SAI.clear();match m().refina([x,y,z],Arr{yaw,pit,tec,f},tipo,&ALVO){Some((a,g,q))=>{let o=if tec&15==1{46.05}else{64.06};let(mr,ceu)=m().marco([x,y,z+o],a.yaw,a.pit);SAI.extend([a.yaw,a.pit,tec as f32,f,q.p[0],q.p[1],q.p[2],q.t as f32/64.,q.b as f32,g,mr,ceu as u32 as f32]);1}None=>0}}
  #[no_mangle]pub unsafe extern "C" fn caminho(x:f32,y:f32,z:f32,tipo:u32,yaw:f32,pit:f32,tec:u32,f:f32)->u32{SAI.clear();let e=m().inicio([x,y,z],pit,yaw,tec,f);SAI.extend(e.p);let _=m().voa(e,tipo,|p|SAI.extend(p));(SAI.len()/3)as u32}
  /// arremesso na mão: olho xyz, velocidade do jogador, mira e força
  #[no_mangle]pub unsafe extern "C" fn arremessa(x:f32,y:f32,z:f32,a:f32,b:f32,c:f32,tipo:u32,yaw:f32,pit:f32,f:f32)->u32{SAI.clear();let e=m().sai_da_mao([x,y,z],[a,b,c],pit,yaw,f);SAI.extend(e.p);let _=m().voa(e,tipo,|p|SAI.extend(p));(SAI.len()/3)as u32}
