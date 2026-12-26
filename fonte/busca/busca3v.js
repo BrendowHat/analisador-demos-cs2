@@ -10,8 +10,8 @@ function visual3D(g,prog){const pr=prog(`layout(location=0)in vec3 p;layout(loca
  k.rgb*=Tv.rgb;if(tx==0){if(t1.a<.5)discard;if(t1.a<.9&&mod(floor(gl_FragCoord.x)+floor(gl_FragCoord.y),2.)<1.)discard;}if(al==1&&k.a<.42)discard;if(al==2&&k.a<.02)discard;
  vec3 I;float s;float nl=max(0.,dot(G,S));if(L.x>=0.){vec3 r=texture(Li,L).rgb;I=r*r*4.;s=texture(So,L).r;}else{I=mix(vec3(.34,.32,.30),vec3(.60,.66,.74),G.z*.5+.5);s=.75;}
  vec3 h=k.rgb*(I*1.05+Sc*nl*s);h=h*1.05*Ex;h=h*(1.+h*.12)/(1.+h*.62);h=pow(min(h,vec3(1.)),vec3(1./2.2));{float l=dot(h,vec3(.3,.59,.11));h=mix(vec3(l),h,1.16);h=clamp((h-.45)*1.1+.45,0.,1.);}if(tx==0&&nL>0&&G.z>.72&&P.z>.7){vec4 q=chaoReal(w);h=mix(h,q.rgb,q.a);}
- float px=length(fwidth(w.xy))+.6;for(int j=0;j<n;j++){float e=length(w.xy-K[j].xy)-K[j].w;if(abs(w.z-K[j].z)<80.&&e<0.){h=mix(h,vec3(1.,.88,0.),.42);break;}}
- if(B.w>0.&&abs(w.z-B.z)<80.){float e=abs(length(w.xy-B.xy)-B.w);h=mix(h,vec3(1.),smoothstep(px*2.5,px,e));}
+ float px=length(fwidth(w.xy))+.6;if(P.z>.35)for(int j=0;j<n;j++){float e=length(w.xy-K[j].xy)-K[j].w;if(abs(w.z-K[j].z)<80.&&e<0.){h=mix(h,vec3(1.,.88,0.),.42);break;}}
+ if(B.w>0.&&P.z>.35&&abs(w.z-B.z)<80.){float e=abs(length(w.xy-B.xy)-B.w);h=mix(h,vec3(1.),smoothstep(px*2.5,px,e));}
  float z=dot(w-E,F),fg=1.-exp(-z*z/9e7);c=vec4(mix(h,vec3(.66,.72,.78),fg*.6),al==2?k.a:1.);d=vec4(P,z);}`);
  const V=g.createVertexArray(),vb=g.createBuffer(),ib=g.createBuffer(),T={Q:g.createTexture(),Li:g.createTexture(),So:g.createTexture(),A5:g.createTexture(),A2:g.createTexture()};let H=null,tx=0,usa=true;const par=(t,m,w)=>{g.texParameteri(t,g.TEXTURE_MIN_FILTER,m?g.LINEAR_MIPMAP_LINEAR:g.LINEAR);g.texParameteri(t,g.TEXTURE_MAG_FILTER,g.LINEAR);g.texParameteri(t,g.TEXTURE_WRAP_S,w);g.texParameteri(t,g.TEXTURE_WRAP_T,w)},an=g.getExtension('EXT_texture_filter_anisotropic');
  const parte=ab=>{const v=new DataView(ab),n=v.getUint32(4,true),h=JSON.parse(new TextDecoder().decode(new Uint8Array(ab,8,n)));let o=8+n;return[h,h.tam.map(k=>{const r=new Uint8Array(ab,o,k);o+=k;return r})]},im=b=>createImageBitmap(new Blob([b],{type:'image/webp'}),{premultiplyAlpha:'none',colorSpaceConversion:'none'});
