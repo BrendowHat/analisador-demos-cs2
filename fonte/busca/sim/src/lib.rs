@@ -77,7 +77,9 @@ impl Mapa{
   let mut o:Vec<_>=m.into_iter().flat_map(|((i,j),v)|v.into_iter().map(move|z|(i,j,z))).map(|(i,j,z)|(i,j,z,self.cabe([i as f32*16.,j as f32*16.,z],PE))).collect();o.sort_by(|a,b|(a.0,a.1).cmp(&(b.0,b.1)).then(a.2.total_cmp(&b.2)));o}
  /// tec: 0 parado, 1 agachado, 2 pulo, 3 W apertado junto com o pulo, saindo parado
  pub fn inicio(&self,pe:V,pit:f32,yaw:f32,tec:u32,f:f32)->Est{let y=yaw.to_radians();let(o,v)=match tec{1=>(46.05,[0.;3]),2=>(89.88,[0.,0.,218.6]),3=>(89.88,[30.*y.cos(),30.*y.sin(),218.6]),_=>(64.06,[0.;3])};
-  let q=if tec==3{2.5}else{0.};let ol=[pe[0]+q*y.cos(),pe[1]+q*y.sin(),pe[2]+o];let(p,v)=solta(ol,pit,yaw,f,v);let ol=[ol[0],ol[1],ol[2]+f*12.-12.];let d=sub(p,ol);
+  let q=if tec==3{2.5}else{0.};let ol=[pe[0]+q*y.cos(),pe[1]+q*y.sin(),pe[2]+o];self.sai_da_mao(ol,v,pit,yaw,f)}
+ /// granada solta com o olho em `ol` e o jogador a `v`
+ pub fn sai_da_mao(&self,ol:V,v:V,pit:f32,yaw:f32,f:f32)->Est{let(p,v)=solta(ol,pit,yaw,f,v);let ol=[ol[0],ol[1],ol[2]+f*12.-12.];let d=sub(p,ol);
   // o jogo encosta a granada na parede se não houver espaço à frente (varre 22 e recua 6)
   let q=mul(d,22./16.);let p=match self.varre(ol,q,[2.;3],G){Some(h)=>sub(add(ol,mul(q,h.f)),mul(d,6./16.)),None=>p};Est{p,v,parou:false,b:0,chao:false}}
  pub fn voa(&self,mut e:Est,tipo:u32,mut pt:impl FnMut(V))->Fim{let k=Par::default();let n=match tipo{0=>900,2=>130,_=>105};
@@ -137,6 +139,8 @@ static mut MAPA:Option<Mapa>=None;static mut CEL:Vec<[f32;3]>=Vec::new();static 
  #[no_mangle]pub unsafe extern "C" fn busca(x:f32,y:f32,z:f32,tipo:u32,tec:u32,f:f32,y0:f32,y1:f32,passo:f32)->u32{SAI.clear();let mut pit=-88f32;while pit<=50.{let py=passo/pit.to_radians().cos().max(0.15);let mut yaw=y0;while yaw<y1{let a=Arr{yaw,pit,tec,f};let(k,q)=m().acerta([x,y,z],a,tipo,&ALVO);if k{SAI.extend([yaw,pit,tec as f32,f,q.p[0],q.p[1],q.p[2],q.t as f32/64.,q.b as f32])}yaw+=py}pit+=passo}(SAI.len()/9)as u32}
  #[no_mangle]pub unsafe extern "C" fn refina(x:f32,y:f32,z:f32,tipo:u32,yaw:f32,pit:f32,tec:u32,f:f32)->u32{SAI.clear();match m().refina([x,y,z],Arr{yaw,pit,tec,f},tipo,&ALVO){Some((a,g,q))=>{let o=if tec==1{46.05}else{64.06};let(mr,ceu)=m().marco([x,y,z+o],a.yaw,a.pit);SAI.extend([a.yaw,a.pit,tec as f32,f,q.p[0],q.p[1],q.p[2],q.t as f32/64.,q.b as f32,g,mr,ceu as u32 as f32]);1}None=>0}}
  #[no_mangle]pub unsafe extern "C" fn caminho(x:f32,y:f32,z:f32,tipo:u32,yaw:f32,pit:f32,tec:u32,f:f32)->u32{SAI.clear();let e=m().inicio([x,y,z],pit,yaw,tec,f);SAI.extend(e.p);let _=m().voa(e,tipo,|p|SAI.extend(p));(SAI.len()/3)as u32}
+ /// arremesso na mão: olho xyz, velocidade do jogador, mira e força
+ #[no_mangle]pub unsafe extern "C" fn arremessa(x:f32,y:f32,z:f32,a:f32,b:f32,c:f32,tipo:u32,yaw:f32,pit:f32,f:f32)->u32{SAI.clear();let e=m().sai_da_mao([x,y,z],[a,b,c],pit,yaw,f);SAI.extend(e.p);let _=m().voa(e,tipo,|p|SAI.extend(p));(SAI.len()/3)as u32}
  /// fumaça de uma smoke que estourou em xyz: 32768 cubos; -2 parede, -1 livre sem fumaça, 0..1 ordem de chegada
  #[no_mangle]pub unsafe extern "C" fn fumaca(x:f32,y:f32,z:f32)->u32{let g=m().paredes([x,y,z]);let d=enche(&g,&Fumo::default());let mx=d.iter().filter(|v|v.is_finite()).fold(1f32,|a,b|a.max(*b));SAI.clear();let mut n=0;for i in 0..d.len(){SAI.push(if g[i]{-2.}else if d[i].is_finite(){n+=1;d[i]/mx}else{-1.})}n}
 }
