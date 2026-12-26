@@ -32,11 +32,16 @@ for (u,cn),q in Tx.items():
     lin=(a[...,:3]/255.)**2.2;w=a[...,3:]/255.;med[(u,cn)]=((lin*w).sum((0,1))/max(1e-3,w.sum()))**(1/2.2)*255
     q[1]=(s,len(S[s]));o=io.BytesIO();Image.fromarray(a).save(o,'WEBP',quality=82,alpha_quality=80,method=4,exact=False);S[s].append(o.getvalue())
 ref=lambda k:list(Tx[k][1]) if k else None
-MT=[dict(n=r['n'].rsplit('/',1)[-1][:-5],a=ref(r['a']),b=ref(r['b']),m=ref(r['m']),al=r['al'],s=round(r['s'],3),fb=r['fb'],t1=[round(x,3) for x in r['t1']],t2=[round(x,3) for x in r['t2']],c=[int(x) for x in med[r['a']]] if r['a'] else [128]*3,d=[int(x) for x in med[r['b']]] if r['b'] else None) for r in R]
+vz=lambda k:k is not None and max(med[k])<=2 and Image.open(D+k[0]).size==(1,1)
+for r in R:
+    if vz(r['a']):r['a']=None
+    if vz(r['b']):r['b']=None
+    if vz(r['m']):r['m']=None
+MT=[dict(n=r['n'].rsplit('/',1)[-1][:-5],a=ref(r['a']),b=ref(r['b']),m=ref(r['m']),al=r['al'],s=round(r['s'],3),fb=r['fb'],t1=[round(x,3) for x in r['t1']],t2=[round(x,3) for x in r['t2']],c=[int(x) for x in med[r['a']]] if r['a'] else ([12,12,13] if 'black' in r['n'] else [122,116,106]),d=[int(x) for x in med[r['b']]] if r['b'] else None) for r in R]
 # vértices
 import vpk,subprocess,re
 _p=vpk.open(f'/mnt/user-data/uploads/csgo/maps/{M}.vpk');open('/tmp/w.vwrld_c','wb').write(_p[f'maps/{M}/world.vwrld_c'].read());_t=subprocess.run('/root/g3d/cli/Source2Viewer-CLI -i /tmp/w.vwrld_c -b DATA',shell=True,capture_output=True,text=True).stdout
-esc=max(float(x) for x in re.findall(r'm_vLightmapUvScale = \[ ([\d.]+)',_t));print('escala da luz',esc)
+esc=max(float(x) for x in re.findall(r'm_vLightmapUvScale = \[ ([\d.]+)',_t));print('escala da luz',esc);open(f'{M}.esc','w').write(str(esc))
 G.sort(key=lambda g:(MT[g[0]]['al'],g[0]));P=np.concatenate([g[1] for g in G]);mn=P.min(0);ex=(P.max(0)-mn).max();n=len(P)
 V=np.zeros(n,np.dtype([('p','<u2',3),('m','<u2'),('u','<i2',2),('l','<u2',2),('t','u1',4),('n','i1',4)]))
 V['p']=np.round((P-mn)/ex*65535);V['m']=np.concatenate([np.full(len(g[1]),g[0]) for g in G]);U=np.concatenate([g[3] for g in G]);es=1024.;print('uv max',np.abs(U).max(),'corta',(np.abs(U)>31.9).mean());V['u']=np.clip(np.round(U*es),-32767,32767)

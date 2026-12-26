@@ -31,7 +31,7 @@ for n in J['nodes']:
         B=acc(A['_TEXCOORD_4'])[u][:,0] if '_TEXCOORD_4' in A else np.zeros(len(u))
         c=mt.get('pbrMetallicRoughness',{});tint=np.array(c.get('baseColorFactor',[1,1,1,1]))[:3];nome=v.get('Name',mt['name'])
         if nome not in mats:mats[nome]=(len(mats),mt,v)
-        d=piso.query(P[::max(1,len(P)//12)])[0].min();e=0 if 'lightmapped' in sh and d<3000 else .5 if d<700 else 2 if d<2200 else 9
+        d=piso.query(P[::max(1,len(P)//12)])[0].min();FZ=dict(de_ancient=2.6,de_train=2.,de_overpass=1.7,de_anubis=1.4).get(M,1);e=0 if 'lightmapped' in sh and d<3000 else .5*FZ if d<700 else 2*FZ*FZ if d<2200 else 9*FZ*FZ
         if e and len(i)>90:
             o=np.zeros(len(i),'u4');er=np.zeros(1,'f4');W=np.ascontiguousarray(P);k=mo.simplify(o,np.ascontiguousarray(i,'u4'),W,target_index_count=0,target_error=e,options=mo.SIMPLIFY_ERROR_ABSOLUTE if hasattr(mo,'SIMPLIFY_ERROR_ABSOLUTE') else 4);i=o[:k]
             if not len(i):continue
