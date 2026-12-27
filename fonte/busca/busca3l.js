@@ -41,9 +41,10 @@ function luz3D(g,prog,flu){
    float A=smoothstep(0.,.2,clamp(mix(e-1.+w,e+w,e),0.,1.));k+=vec4(min(z*A,vec3(1.)),A)*(1.-k.a);if(k.a>.991){k.a=1.;break;}}
   c=vec4(k)*S.w;}`);
  const al={f:g.createFramebuffer(),c:g.createTexture(),W:0,H:0,m:0};
- return{carrega,solta:neutro,vz,get tem(){return!!G},get mat(){return H.mat},
-  // o olho do jogo só varia dentro da faixa que o mapa permite
-  tom(u,ga){const t=H.t,W=2**t[7];g.uniform4f(u.Ta,t[1],t[2],t[3],0);g.uniform4f(u.Tb,t[4],t[5],t[6],W);g.uniform1f(u.Te,Math.max(H.e[0],Math.min(H.e[1],ga))*2**t[0]);g.activeTexture(g.TEXTURE13);g.bindTexture(g.TEXTURE_3D,lt);g.uniform1i(u.Lt,13)},
+ return{carrega,solta:neutro,vz,get tem(){return!!G},get mat(){return H.mat},get sol(){return H.sol},
+  // exposição como a do jogo: põe a claridade média da tela em 0,18, dentro da faixa que o mapa permite
+  expo:l=>Math.max(H.e[0],Math.min(H.e[1],.18/l)),
+  tom(u,ga){const t=H.t,W=2**t[7];g.uniform4f(u.Ta,t[1],t[2],t[3],0);g.uniform4f(u.Tb,t[4],t[5],t[6],W);g.uniform1f(u.Te,ga*2**t[0]);g.activeTexture(g.TEXTURE13);g.bindTexture(g.TEXTURE_3D,lt);g.uniform1i(u.Lt,13)},
   // im: panorama do céu
  poeCeu(im){g.activeTexture(g.TEXTURE0);g.bindTexture(g.TEXTURE_2D,cu);g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL,false);g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);g.texImage2D(g.TEXTURE_2D,0,g.RGBA8,g.RGBA,g.UNSIGNED_BYTE,im);g.generateMipmap(g.TEXTURE_2D);for(const[k,v]of[[g.TEXTURE_MIN_FILTER,g.LINEAR_MIPMAP_LINEAR],[g.TEXTURE_MAG_FILTER,g.LINEAR],[g.TEXTURE_WRAP_S,g.REPEAT],[g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE]])g.texParameteri(g.TEXTURE_2D,k,v)},
  ceu(u){const c=H.ceu||{},G=c.g,C=c.c;g.activeTexture(g.TEXTURE15);g.bindTexture(g.TEXTURE_2D,cu);g.uniform1i(u.Cu,15);g.uniform4f(u.Cp,c.topo||1.2,c.mip||0,C?C.b:0,0);if(u.Ga){g.uniform4f(u.Ga,...(G?[...G.c,G.o]:[0,0,0,0]));if(G){g.uniform4f(u.Gb,...G.d,0);g.uniform4f(u.Gc,...G.h,0)}g.uniform4f(u.Ca,...(C?[...C.d,C.o]:[0,1,1,0]));if(C)g.uniform4f(u.Cb,...C.h,0)}},
