@@ -10,46 +10,34 @@ def csb(C,Sa,B,o):return m4(t=-o)@di(C)@m4(t=o)@di(B)@di(*LN)@m4(Ro)@di(Sa,Sa,1)
 def tinta(r):
     r=np.array(r,float);s=0 if r.max()==0 else (r.max()-r.min())/r.max();g=(r*LN)@Ro;d=1-s;f=1-s*s
     return di(*LN)@m4(Ro)@m4(t=(-g[0],-g[1],0))@di(d,d,f)@m4(t=(g[0],g[1],(1-f)*g[2]))@m4(Ro.T)@di(*(1/LN))
-D=vpk.open(U+'pak01_dir.vpk');S={f.rsplit('/',1)[-1]:f for f in D if f.endswith('vtex_c')};CF='/root/vis/mascg.json';Cg=json.load(open(CF)) if os.path.exists(CF) else {}
-import threading;TR=threading.Lock()
-def canal(f): # histograma do canal da máscara
+D=vpk.open(U+'pak01_dir.vpk');S={f.rsplit('/',1)[-1]:f for f in D if f.endswith('vtex_c')};CF='/root/vis/mascg2.json';Cg=json.load(open(CF)) if os.path.exists(CF) else {}
+import vt
+def canal(f): # histograma do canal da máscara (a transparência desse arquivo é outra coisa: cada canal é lido sozinho)
     n=f.rsplit('/',1)[-1]
     if n in Cg:return
-    p=S.get(n+'_c')
-    if not p:return
-    with TR:q=D.get_file_meta(p)
-    a=q['archive_index'];o='/tmp/hg_'+n
-    if a==0x7fff:
-        with TR:b=D[p].read()
-    else:
-        w=U+f'pak01_{a:03d}.vpk'
-        if not os.path.exists(w):return
-        with open(w,'rb') as h:h.seek(q['archive_offset']);b=q['preload']+h.read(q['file_length'])
-    open(o+'_c','wb').write(b);subprocess.run(['/root/g3d/cli/Source2Viewer-CLI','-i',o+'_c','-d','-o',o+'.png'],capture_output=True)
-    try:Cg[n]=np.histogram(np.array(Image.open(o+'.png').convert('RGBA').reduce(4) if Image.open(o+'.png').size[0]>=512 else Image.open(o+'.png').convert('RGBA'))[...,1],32,(0,256))[0].tolist()
-    except Exception as e:print('falhou',n,str(e)[:60])
-    for e in('_c','.png'):
-        if os.path.exists(o+e):os.remove(o+e)
+    x=vt.ler(f,256)
+    if x is not None:Cg[n]=np.histogram(x[...,1],32,(0,256))[0].tolist()
 def media(f,c,b):
     h=Cg.get((f or '').rsplit('/',1)[-1])
     if not h:return 1.
     h=np.array(h)/sum(h);return float((np.clip((((np.arange(32)+.5)/32-.5)*c+.5)*b,0,1)*h).sum())
 for m in sys.argv[1:]:
-    M='de_'+m;mats,G=pickle.load(open(f'/root/vis/{M}.pk','rb'));p=f'/root/v18site/busca/{M}.luz';b=gzip.decompress(open(p,'rb').read());n=struct.unpack('<I',b[4:8])[0];H=json.loads(b[8:8+n]);MT=H['mat'];assert len(MT)==len(mats)
+    M='de_'+m;mats=pickle.load(open(f'/root/vis/novo/{M}.mats','rb'));p=f'/root/v18site/busca/{M}.luz';b=gzip.decompress(open(p,'rb').read());n=struct.unpack('<I',b[4:8])[0];H=json.loads(b[8:8+n]);MT=H['mat'];assert len(MT)==len(mats)
+    vt.mapa(M)
     env=[(t,v) for t,(i,mt,v) in zip(MT,mats.values()) if 'csgo_environment' in v['ShaderName']]
-    with ThreadPoolExecutor(2) as ex:list(ex.map(canal,{v['TextureParams'][k] for t,v in env for k in('g_tHeight1','g_tHeight2') if v['TextureParams'].get(k)}))
+    with ThreadPoolExecutor(2) as ex:list(ex.map(canal,{v['TextureParams'][k] for t,v in env for k in('g_tHeight1','g_tHeight2','g_tHeight3') if v['TextureParams'].get(k)}))
     json.dump(Cg,open(CF,'w'));nq=0
     for t,(i,mt,v) in zip(MT,mats.values()):
-        for k in('j1','j2','z'):t.pop(k,None)
+        for k in('j1','j2','j3','z'):t.pop(k,None)
         I,F,V,T=v['IntParams'],v['FloatParams'],v['VectorParams'],v['TextureParams'];sh=v['ShaderName'];z=[0,0,0]
         if I.get('F_TRANSMISSIVE_BACKFACE_NDOTL'):z[2]=1
         if 'csgo_environment' in sh:
             bl='blend' in sh;am=F.get('g_flModelTintAmount',1)
-            for L in('1','2') if bl else('1',):
-                o=(np.array(t['c'] if L=='1' else t['d'] or t['c'])/255.)**2.2;f=lambda k,d=1:F.get(k+L,d)
+            for L in(('1','2','3') if t.get('e') else ('1','2')) if bl else('1',):
+                o=(np.array(t['c'] if L=='1' else t.get('d') or t['c'])/255.)**2.2;f=lambda k,d=1:F.get(k+L,d)
                 k=csb(f('g_fTextureColorContrast'),f('g_fTextureColorSaturation'),f('g_fTextureColorBrightness'),o);tt=V.get('g_vTextureColorTint'+L,[1,1,1])[:3];mk=media(T.get('g_tHeight'+L),f('g_fTintMaskContrast'),f('g_fTintMaskBrightness'))
                 cor=k if I.get('g_nColorCorrectionMode'+L)==1 else np.eye(4);tin=k@tinta(tt) if bl or I.get('F_MATERIAL_REFERENCE') else np.eye(4)
-                A=cor*(1-mk)+tin*mk;z[int(L)-1]=(1 if I.get('g_bModelTint'+L,1) else 0)*am+1 # 0 multiplica; 1..2 = troca o tom com força z-1
+                A=cor*(1-mk)+tin*mk;z[{'1':0,'2':1,'3':2}[L]*(L!='3')]=z[0] if L=='3' else (1 if I.get('g_bModelTint'+L,1) else 0)*am+1 # 0 multiplica; 1..2 = troca o tom com força z-1
                 if abs(A-np.eye(4)).max()>.004:t['j'+L]=[round(float(q),4) for q in A[:,:3].T.reshape(-1)];nq+=1
         elif 'foliage' in sh or 'overlay' in sh:
             o=(np.array(t['c'])/255.)**2.2;f=lambda k:F.get(k,1)

@@ -1,6 +1,6 @@
 import json,numpy as np,collections,sys
 def abre(p):
-    J=json.load(open(p+'n0.gltf'));B=np.memmap(p+J['buffers'][0]['uri'],dtype='u1',mode='r')
+    q=p+'n0.gltf' if p.endswith('/') else p;p=q.rsplit('/',1)[0]+'/';J=json.load(open(q));B=np.memmap(p+J['buffers'][0]['uri'],dtype='u1',mode='r')
     T={5126:'<f4',5123:'<u2',5125:'<u4',5121:'u1',5120:'i1',5122:'<i2'};N={'SCALAR':1,'VEC2':2,'VEC3':3,'VEC4':4}
     def acc(i):
         a=J['accessors'][i];v=J['bufferViews'][a['bufferView']];o=v.get('byteOffset',0)+a.get('byteOffset',0);d=np.dtype(T[a['componentType']]);n=N[a['type']];st=v.get('byteStride') or d.itemsize*n
