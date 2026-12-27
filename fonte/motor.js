@@ -56,7 +56,7 @@ function analisar(D, avisa, mapas){
  const det={smoke:ev.smokegrenade_detonate,flash:ev.flashbang_detonate,he:ev.hegrenade_detonate,fire:ev.inferno_startburn,decoy:ev.decoy_started},exp={smoke:ev.smokegrenade_expired,fire:ev.inferno_expire},N=[],r2=v=>Math.round(v*100)/100;
  for(const e of th){const s=uid(e),t=T(e),r=rnd(t),k=GK[e.weapon],j=ix[s],q=at(t,s);if(j==null||q==null)continue;const c=(pr[k+s]||[]).find(c=>c[0]-t>=-4&&c[0]-t<=40);if(!c)continue;
   const t0=c[0],te=c[c.length-1],d=det[k].find(d=>uid(d)===s&&T(d)>t0&&T(d)<=te+10),ok=d&&k!=='decoy',td=ok?T(d):te,li=c.i[c.i.length-1],L=ok?[d.x,d.y,d.z]:[G.x[li],G.y[li],G.z[li]];
-  const x=ok&&exp[k]?exp[k].find(u=>u.entityid===d.entityid&&T(u)>td&&T(u)<td+1600):null,path=[];c.forEach((tk,m)=>{if(tk<=td&&m%6===0)path.push([Math.round(G.x[c.i[m]]),Math.round(G.y[c.i[m]])])});path.push([Math.round(L[0]),Math.round(L[1])]);
+  const x=ok&&exp[k]?exp[k].find(u=>u.entityid===d.entityid&&T(u)>td&&T(u)<td+1600):null,path=[];c.forEach((tk,m)=>{if(tk<=td&&m%6===0)path.push([Math.round(G.x[c.i[m]]),Math.round(G.y[c.i[m]]),Math.round(G.z[c.i[m]])])});path.push(L.map(Math.round));
   let air=false;for(let u=t-1;u<=Math.max(t0,t);u++){const i=at(u,s);if(i!=null&&C.is_airborne[i])air=true}let st=q,sol=0;if(air)for(let u=t;u>=t-64;u--){const i=at(u,s);if(i!=null&&!C.is_airborne[i]){st=i;sol=t-u;break}}
   let ts=1;for(let u=t;u>=t-64;u--){const i=at(u,s),v=i==null?NaN:C.m_flThrowStrength[i];if(v===v){ts=v;break}}
   const o={k,p:j,side:side(r,j),r:r.n,t:rt(r,t),d:rt(r,td),e:x?rt(r,T(x)):null,path,l:L.map(Math.round),ok:ok?1:0,pos:[r2(C.X[st]),r2(C.Y[st]),r2(C.Z[st])],ang:[r2(C.pitch[q]),r2(C.yaw[q])],air:air?1:0,sp:Math.round(Math.hypot(C.velocity_X[st]||0,C.velocity_Y[st]||0)),duck:C.duck_amount[q]>.4?1:0,ts:r2(ts),...(air?{aj:sol}:{}),fr:place(C.X[st],C.Y[st]),to:place(L[0],L[1])};
@@ -66,6 +66,10 @@ function analisar(D, avisa, mapas){
   if(k==='flash'&&ok){o.en=[];o.al=[];ids.forEach((z,m)=>{let a=null,b=0;for(let u=td-2;u<=td+5;u++){const i=at(u,z);if(i==null||!(C.health[i]>0))continue;const f=C.flash_duration[i]||0;if(a==null)a=f;b=Math.max(b,f)}if(a!=null&&b>a+.05&&b>=1)(P.get(z).t!==P.get(s).t?o.en:o.al).push([m,Math.round(b*10)/10])})}
   if(k==='he'||k==='fire'){const re=k==='he'?/hegrenade/:/inferno|molotov|incgrenade/;o.dmg=util.filter(h=>h[1]===j&&re.test(h[2])&&h[0]>=td-1&&h[0]<=td+(k==='he'?2:512)).reduce((a,h)=>a+h[3],0)}
   N.push(o)}
+ // movimento em 3D: 16 quadros por segundo de cada jogador, em colunas de diferenças (x, y, z em meias unidades; mira em centésimos; agachado + no ar + vivo)
+ avisa(88,'Guardando os movimentos em 3D');
+ {const S3=4,nt=[];for(const r of R)for(let t=r.s;t<=r.x;t+=S3)if(t>0)nt.push(t);const B=D.ticks(['X','Y','Z','yaw','pitch','duck_amount','is_airborne','health'],Int32Array.from(nt)),bs=B.steamid,cd={};bs.d.forEach((s,i)=>cd[s]=i);const rw=new Map;for(let i=0;i<B.tick.length;i++)if(bs.c[i]!==4294967295)rw.set(B.tick[i]*256+bs.c[i],i);
+  const w16=v=>(v+32768&65535)-32768;for(const r of R){const q=Math.floor((r.x-r.s)/S3)+1;r.m3=ids.map(s=>{const o=new Int16Array(q*6),A=[0,0,0,0,0,0];let i=null;for(let k=0;k<q;k++){const z=rw.get((r.s+k*S3)*256+cd[s]),ok=z!=null;if(ok)i=z;const v=i==null?[0,0,0,0,0,0]:[B.X[i]*2,B.Y[i]*2,B.Z[i]*2,B.yaw[i]*100,B.pitch[i]*100,Math.round((B.duck_amount[i]||0)*100)+(B.is_airborne[i]?128:0)+(ok&&B.health[i]>0?256:0)].map(Math.round);for(let c=0;c<6;c++){o[c*q+k]=w16(v[c]-A[c]);A[c]=v[c]}}return o})}}
  for(const r of R){delete r.s0}
  return{v:2,kits:KD,map,step:STEP/TR,teams,players:ids.map((s,i)=>({n:P.get(s).name,t:P.get(s).t,dmg:dmg[i]})),weapons:wd,rounds:R,nades:N}
 }
