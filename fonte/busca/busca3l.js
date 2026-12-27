@@ -19,11 +19,14 @@ function luz3D(g,prog,flu){
   // G.c[face]=[r,g,b] em log; G.s = sol 0..15
   H=h;G={mn:h.mn,d:h.d,p:h.P,c:Array.from({length:6},(_,f)=>[P[6+f],P[f],P[12+f]]),s:P[18],N};poe(lt,g.RGB8,h.n,h.n,h.n,g.RGB,g.UNSIGNED_BYTE,l);
   const m=new Uint8Array(N*4),me=[0,0,0];let nm=0;for(let i=0;i<N;i++){for(let k=0;k<3;k++){let s=0;for(let f=0;f<6;f++)s+=G.c[f][k][i];m[i*4+k]=s/6}m[i*4+3]=G.s[i]*17;if(m[i*4+1]>20){nm++;for(let k=0;k<3;k++)me[k]+=m[i*4+k]}}
+  G.me=me.map(v=>2**(v/Math.max(1,nm)/255*12-8));
   // fora da grade (telhados, fundo): a média do mapa
   for(let i=0;i<N;i++)if(m[i*4+1]<=20){for(let k=0;k<3;k++)m[i*4+k]=me[k]/nm;m[i*4+3]=200}poe(pb,g.RGBA8,a,b,z,g.RGBA,g.UNSIGNED_BYTE,m);ult=null}
  const ex=new Float32Array(256);for(let i=0;i<256;i++)ex[i]=i?2**(i/255*12-8):0;
  // luz que chega num ponto pela direção n, e quanto do sol alcança
  function le1(x,y,z,n,out,o){const d=G.d,q=[(x-G.mn[0])/G.p-.5,(y-G.mn[1])/G.p-.5,(z-G.mn[2])/G.p-.5];for(let i=0;i<3;i++)q[i]=Math.max(0,Math.min(d[i]-1.001,q[i]));const a=q.map(Math.floor);let r=0,v=0,b=0,s=0,pt=0;for(let i=0;i<8;i++){const u=[i&1,i>>1&1,i>>2&1],k=((a[2]+u[2])*d[1]+a[1]+u[1])*d[0]+a[0]+u[0];let w=1;for(let j=0;j<3;j++)w*=u[j]?q[j]-a[j]:1-q[j]+a[j];if(!w)continue;let any=0;for(let j=0;j<3;j++){const c=G.c[n[j]>0?j:j+3],m=w*n[j]*n[j];any+=c[1][k];r+=ex[c[0][k]]*m;v+=ex[c[1][k]]*m;b+=ex[c[2][k]]*m}if(any){pt+=w;s+=G.s[k]/15*w}}const m=pt>.05?1/pt:0;out[o]=r*m;out[o+1]=v*m;out[o+2]=b*m;out[o+3]=s*m;return pt}
+ // luz do ar num ponto pelos seis lados (x y z e os opostos), para bonecos e granadas
+ function cubo(p,C,a){if(!G){C.fill(.6);a[3]=1;return}let s=0;for(let i=0;i<6;i++){const n=[0,0,0];n[i%3]=i<3?1:-1;/* alto demais, fora da grade: a média do mapa */if(le1(p[0],p[1],p[2],n,a,0)<=.05){for(let j=0;j<18;j++)C[j]=G.me[j%3];a[3]=1;return}C.set(a.subarray(0,3),i*3);s=Math.max(s,a[3])}a[3]=s}
  let ult=null;const LVS=new Map;const half=new Float32Array(32768*4);
  function volume(p){const id=p.join();if(!ult){for(const x of LVS.values())g.deleteTexture(x);LVS.clear();ult=1}if(LVS.has(id))return LVS.get(id);if(!G){for(let i=0;i<half.length;i+=4)half.set([.55,.57,.6,.8],i)}else{const n=[0,0,0];for(let z=0,o=0;z<32;z++)for(let y=0;y<32;y++)for(let x=0;x<32;x++,o+=4){const a=x*20-310,b=y*20-310,c=z*20-310,l=1/Math.hypot(a,b,c);n[0]=a*l;n[1]=b*l;n[2]=c*l;le1(p[0]+a,p[1]+b,p[2]+c,n,half,o)}}
   const x=g.createTexture();poe(x,g.RGBA16F,32,32,32,g.RGBA,g.FLOAT,half);LVS.set(id,x);if(LVS.size>12){const k=LVS.keys().next().value;g.deleteTexture(LVS.get(k));LVS.delete(k)}return x}
@@ -41,7 +44,7 @@ function luz3D(g,prog,flu){
    float A=smoothstep(0.,.2,clamp(mix(e-1.+w,e+w,e),0.,1.));k+=vec4(min(z*A,vec3(1.)),A)*(1.-k.a);if(k.a>.991){k.a=1.;break;}}
   c=vec4(k)*S.w;}`);
  const al={f:g.createFramebuffer(),c:g.createTexture(),W:0,H:0,m:0};
- return{carrega,solta:neutro,vz,get tem(){return!!G},get mat(){return H.mat},get sol(){return H.sol},
+ return{cubo,carrega,solta:neutro,vz,get tem(){return!!G},get mat(){return H.mat},get sol(){return H.sol},
   // exposição como a do jogo: põe a claridade média da tela em 0,18, dentro da faixa que o mapa permite
   expo:l=>Math.max(H.e[0],Math.min(H.e[1],.18/l)),
   tom(u,ga){const t=H.t,W=2**t[7];g.uniform4f(u.Ta,t[1],t[2],t[3],0);g.uniform4f(u.Tb,t[4],t[5],t[6],W);g.uniform1f(u.Te,ga*2**t[0]);g.activeTexture(g.TEXTURE13);g.bindTexture(g.TEXTURE_3D,lt);g.uniform1i(u.Lt,13)},
