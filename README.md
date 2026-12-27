@@ -20,7 +20,7 @@ O site é o `index.html`, gerado a partir da pasta `fonte`:
 - `tela.js`: replay, filtros e interação
 - `motor.js`: cálculos sobre a demo
 - `trab.js`: leitura em segundo plano
-- `sons.json`: sons do replay, do CS2
+- `som.js`: sons do replay 2D e do round em 3D, com os áudios de `busca/sons.bin`, tirados do CS2 pelos scripts de `fonte/sons`
 - `icones2.json`: ícones de armas e granadas, do CS2
 - `tatica.js`: leitura tática dos rounds, por regras fixas
 - `estat.js`: estatísticas dos jogadores

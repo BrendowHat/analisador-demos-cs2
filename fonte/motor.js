@@ -3,7 +3,7 @@ function analisar(D, avisa, mapas){
  const TR=64,STEP=16,O=m=>m instanceof Map?Object.fromEntries(m):m;
  const map=O(D.header()).map_name||'?',zlim=mapas[map]?.z;
  avisa(25,'Lendo rounds, mortes e tiros');
- const NM=['round_freeze_end','round_end','round_officially_ended','begin_new_match','cs_win_panel_match','weapon_fire','smokegrenade_detonate','flashbang_detonate','hegrenade_detonate','inferno_startburn','decoy_started','smokegrenade_expired','inferno_expire','player_hurt','player_death','bomb_planted','bomb_defused','bomb_exploded','bomb_pickup','bomb_dropped'];
+ const NM=['round_freeze_end','round_end','round_officially_ended','begin_new_match','cs_win_panel_match','weapon_fire','smokegrenade_detonate','flashbang_detonate','hegrenade_detonate','inferno_startburn','decoy_started','smokegrenade_expired','inferno_expire','player_hurt','player_death','bomb_begindefuse','bomb_planted','bomb_defused','bomb_exploded','bomb_pickup','bomb_dropped'];
  const ev={};for(const n of NM)ev[n]=[];for(const e of D.events(NM,['X','Y','last_place_name'],['is_warmup_period']))  {const o=O(e);(ev[o.event_name]||=[]).push(o)}
  const num=v=>typeof v==='bigint'?Number(v):v,T=e=>num(e.tick);
  for(const n in ev)ev[n].sort((a,b)=>T(a)-T(b));
@@ -33,7 +33,7 @@ function analisar(D, avisa, mapas){
  let teams=[nome(0)||'Time 1',nome(1)||'Time 2'];if(teams[0]===teams[1])teams=['Time 1','Time 2'];
  const ids=[...P.keys()].sort((a,b)=>P.get(a).t-P.get(b).t||P.get(a).name.localeCompare(P.get(b).name)),ix=Object.fromEntries(ids.map((s,i)=>[s,i])),side=(r,j)=>(P.get(ids[j]).t===0)!==swap[r.n-1]?'T':'CT';
  const wd=C.active_weapon_name.d,rle=a=>{const o=[];a.forEach((v,i)=>{if(!o.length||o[o.length-1][1]!==v)o.push([i,v])});return o};
- for(const r of R){r.team={T:swap[r.n-1]?1:0,CT:swap[r.n-1]?0:1};r.eq={T:0,CT:0};r.pl=[];r.kills=[];r.shots=[];
+ for(const r of R){r.team={T:swap[r.n-1]?1:0,CT:swap[r.n-1]?0:1};r.eq={T:0,CT:0};r.pl=[];r.kills=[];r.shots=[];r.fc=[];r.hu=[];r.df=[];
   ids.forEach((s,j)=>{const x=[],y=[],a=[],h=[],w=[],z=[];let l=null;for(let t=r.s;t<=r.x;t+=STEP){const i=at(t,s)??l;if(i==null){x.push(0);y.push(0);a.push(0);h.push(0);w.push(-1);z.push(0);continue}const ok=at(t,s)!=null;l=i;x.push(Math.round(C.X[i]));y.push(Math.round(C.Y[i]));a.push(Math.round(C.yaw[i]));h.push(ok?C.health[i]||0:0);const q=C.active_weapon_name.c[i];w.push(q===4294967295?-1:q);z.push(zlim!=null&&C.Z[i]<zlim?1:0)}
    const i0=at(r.s,s);if(i0!=null)r.eq[side(r,j)]+=C.current_equip_value[i0]||0;const p={side:side(r,j),x,y,a,h:rle(h),w:rle(w)};if(zlim!=null)p.z=rle(z);r.pl.push(p)})}
  // kit: armas e granadas (sem a faca), colete, capacete, kit de desarme e dinheiro, só quando mudam
@@ -43,7 +43,10 @@ function analisar(D, avisa, mapas){
  if(C.is_in_reload)for(const r of R)ids.forEach((s,j)=>{const f=[];for(let t=r.s;t<=r.x;t+=STEP){const i=at(t,s);f.push(i==null?0:(C.is_in_reload[i]?1:0)|(C.is_scoped&&C.is_scoped[i]?C.zoom_lvl[i]>1?4:2:0))}r.pl[j].f=rle(f)});
  const uid=e=>String(e.user_steamid??''),aid=e=>String(e.attacker_steamid??'');
  for(const k of ev.player_death){const r=rnd(T(k)),v=ix[uid(k)];if(!r||v==null)continue;const a=ix[aid(k)]??null;r.kills.push({t:rt(r,T(k)),a,v,w:k.weapon,hs:k.headshot?1:0,sm:k.thrusmoke?1:0,x:Math.round(k.user_X),y:Math.round(k.user_Y),ax:a==null||k.attacker_X==null?null:Math.round(k.attacker_X),ay:a==null||k.attacker_Y==null?null:Math.round(k.attacker_Y),as:ix[String(k.assister_steamid??'')]??null,fa:k.assistedflash?1:0})}
- for(const k of ev.weapon_fire){const r=rnd(T(k)),j=ix[uid(k)];if(r&&j!=null&&!GK[k.weapon]&&!/knife|bayonet/.test(k.weapon))r.shots.push([rt(r,T(k)),j])}
+ for(const k of ev.weapon_fire){const r=rnd(T(k)),j=ix[uid(k)];if(r&&j!=null&&!GK[k.weapon]){const f=/knife|bayonet/.test(k.weapon);(f?r.fc:r.shots).push([rt(r,T(k)),j])}}
+ // para os sons: quem levou, de quem, e se foi na cabeça (1), com colete (2), de faca (4) ou facada forte (8); e quem começou a desarmar
+ for(const h of ev.player_hurt){const r=rnd(T(h)),v=ix[uid(h)],a=ix[aid(h)]??-1,k=/knife|bayonet/.test(h.weapon);if(r&&v!=null&&!/inferno|molotov|incgrenade|hegrenade/.test(h.weapon))r.hu.push([rt(r,T(h)),v,a,(h.hitgroup==='head'?1:0)+(num(h.dmg_armor)>0?2:0)+(k?4:0)+(k&&num(h.dmg_health)>=55?8:0)])}
+ for(const b of ev.bomb_begindefuse){const r=rnd(T(b)),j=ix[uid(b)];if(r&&j!=null)r.df.push([rt(r,T(b)),j])}
  for(const b of ev.bomb_planted){const r=rnd(T(b)),j=ix[uid(b)];if(r&&j!=null)r.bomb={t:rt(r,T(b)),x:Math.round(b.user_X),y:Math.round(b.user_Y),site:/A$/.test(b.user_last_place_name||'')?'A':/B$/.test(b.user_last_place_name||'')?'B':'?',p:j}}
  const be=[...ev.bomb_pickup.map(b=>[T(b),1,ix[uid(b)]??null,0,0]),...ev.bomb_dropped.filter(b=>b.user_X!=null).map(b=>[T(b),0,ix[uid(b)]??null,Math.round(b.user_X),Math.round(b.user_Y)])].sort((a,b)=>a[0]-b[0]);
  R.forEach((r,i)=>{const lo=i?R[i-1].e:0,p=be.filter(b=>b[0]>lo&&b[0]<=r.s);r.c4=(p.length?[[0,...p[p.length-1].slice(1)]]:[]).concat(be.filter(b=>b[0]>r.s&&b[0]<=r.x).map(b=>[rt(r,b[0]),...b.slice(1)]))});

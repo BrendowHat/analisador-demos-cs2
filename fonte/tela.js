@@ -108,15 +108,15 @@ $('zi').onclick=()=>zoom(1.6);$('zo').onclick=()=>zoom(1/1.6);$('zr').onclick=()
 // ---------- replay
 const arma=(j,i)=>{const w=D.weapons[at(R[ri].pl[j].w,i)]||'';return/knife|karambit|bayonet|daggers/i.test(w)?'Faca':w.replace('High Explosive Grenade','HE').replace('Incendiary Grenade','Incendiária').replace(' Grenade','').replace(' Explosive','').replace('Flashbang','Flash')};
 const PLAY='<svg viewBox="0 0 24 24"><path class="f" d="M7 4.5v15l12-7.5z"/></svg>',PAUSA='<svg viewBox="0 0 24 24"><path d="M8.5 5v14M15.5 5v14" style="stroke-width:4"/></svg>';
-function toca(p){play=p;$('pp').innerHTML=p?PAUSA:PLAY;$('pp').setAttribute('aria-label',p?'Pausar':'Reproduzir');$('go').hidden=true;if(p){if(gsel>=0)fechaG();if(somOn)ligaSom();if(t>=dur()-.05)t=0;pede()}else if(D){tempo();painel()}}
+function toca(p){play=p;$('pp').innerHTML=p?PAUSA:PLAY;$('pp').setAttribute('aria-label',p?'Pausar':'Reproduzir');$('go').hidden=true;if(p){if(gsel>=0)fechaG();if(somOn)ligaSom();if(t>=dur()-.05)t=0;pede()}else{SOM.pausa();if(D){tempo();painel()}}}
 const relog=(r,s)=>r.bomb&&s>r.bomb.t?mmss(40-(s-r.bomb.t)):mmss(115-s);
 const compra=(e,n)=>n===1||n===13?'pistol':e<8000?'eco':e<20000?'compra parcial':'armado';
-let lances=[],ruidos=[];
+let lances=[];
 function round(n,auto){ri=n;t=0;foco=-1;const r=R[ri],m=dur();
  gsel=-1;$('nc').hidden=true;
  lances=[...r.kills.map(q=>{const w=ic(icoAbate(q.w),15)||`<span class="mut">${E(q.w)}</span>`,vt=`<b class="${r.pl[q.v].side}">${E(D.players[q.v].n)}</b>`;return{t:q.t,k:'m',c:SC[r.pl[q.v].side],f:1,h:`${q.a==null||q.a===q.v?`${vt} morreu ${w}`:`<b class="${r.pl[q.a].side}">${E(D.players[q.a].n)}</b> ${w} ${vt}${q.hs?' <small>HS</small>':''}${q.sm?' <small>pela smoke</small>':''}`}`}}),...D.nades.map((g,j)=>[g,j]).filter(([g])=>g.r===r.n).map(([g,j])=>({t:g.t,k:'n',g:j,c:KC[g.k],i:icoGr(g.k,g.side),h:`${ic(icoGr(g.k,g.side),16,KC[g.k])} <b class="${g.side}">${E(D.players[g.p].n)}</b> <span class="mut">${E(nm(g.to))}</span>`}))];if(r.bomb)lances.push({t:r.bomb.t,k:'bo',f:1,h:`${ic('c4',16,'#ff4b3a')} <b class="T">${E(D.players[r.bomb.p].n)}</b> plantou no ${r.bomb.site}`});lances.sort((a,b)=>a.t-b.t);
 montaTL();$('af').style.width=Math.max(0,100-(r.e-r.s)/64/m*100)+'%';
-ruidos=barulhos(r);
+SOM.round(D,ri);
  $('kf').innerHTML=lances.map((l,i)=>`<li><button data-l="${i}" class="${l.f?'hi':''}"><time class="${r.bomb&&l.t>r.bomb.t?'bm':''}">${relog(r,l.t)}</time><div>${l.h}</div></button></li>`).join('');feitos=-1;$('kf').scrollTop=0;soDele();leitura();
  for(const T of[0,1]){const s=r.team.T===T?'T':'CT',b=$('ros').children;$('ct'+T).textContent=`${lado(s)}, ${compra(r.eq[s],r.n)}`;$('ct'+T).className=s;$('h'+T).className=s}
  let a=0,b=0;for(const q of R)if(q.n<r.n&&q.win)q.team[q.win]===0?a++:b++;pts=[a,b];const nt=T=>`<em>${E(D.teams[T])}</em><em class="cu">${E(curto(T))}</em>`;$('h0').innerHTML=`${nt(0)}<b>${a}</b>`;$('h1').innerHTML=`<b>${b}</b>${nt(1)}`;venc=null;
@@ -161,16 +161,12 @@ tl.addEventListener('pointerdown',e=>{if(e.button)return;const g=naLinha(e);if(g
 tl.addEventListener('pointermove',e=>{if(arrT&&arrT.id===e.pointerId)vai(fr(e)*dur());if(arrT||e.pointerType!=='touch')dicaT(e)});
 const fimT=e=>{if(!arrT||arrT.id!==e.pointerId)return;const a=arrT;arrT=null;tl.classList.remove('d');if(a.tocava)toca(true);if(e.pointerType==='touch'){dica();$('gh').style.opacity=0}};tl.addEventListener('pointerup',fimT);tl.addEventListener('pointercancel',fimT);tl.addEventListener('pointerleave',()=>{if(!arrT){dica();$('gh').style.opacity=0}});
 // ---------- sons: opcionais, só durante a reprodução
-let ac=null,bufs={},somOn=false,ultS={},saida=null;const SOMA={m4a1_silencer:'m4a1s',usp_silencer:'usp',hkp2000:'p2000'},GAN={smoke:.5,flash:.75,he:.95,fogo:.8,inc:.8,explode:1,desarme:.9,plant:.8,bip:.4,arremesso:.35,hs:.75,morte:.5,m4a1s:.3,usp:.3,mp5sd:.3,awp:.75};try{somOn=localStorage.getItem('som')==='1'}catch(e){}
-function barulhos(r){const L=[],m=(r.e-r.s)/64,f=fimR(r);for(const s of r.shots){const a=icoArma(D.weapons[at(r.pl[s[1]].w,s[0]/D.step)]||'');if(a){const q=SOMA[a]||a;if(SONS[q])L.push({t:s[0],q,j:s[1],tiro:1})}}
- for(const q of r.kills)L.push({t:q.t,q:q.hs?'hs':'morte',p:[q.x,q.y]});for(const g of D.nades)if(g.r===r.n){L.push({t:g.t,q:'arremesso',p:g.pos});if(g.ok&&g.k!=='decoy')L.push({t:g.d,q:g.k==='fire'?g.side==='CT'?'inc':'fogo':g.k,p:g.l})}
- if(r.bomb){const p=[r.bomb.x,r.bomb.y];L.push({t:r.bomb.t,q:'plant',p});for(let b=r.bomb.t+1;b<m;b+=Math.max(.15,.1+.9*(40-(b-r.bomb.t))/40))L.push({t:b,q:'bip',p});if(f==='bomba')L.push({t:m,q:'explode',p});if(f==='desarme')L.push({t:m,q:'desarme',p})}return L}
-async function ligaSom(){if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();saida=ac.createDynamicsCompressor();const v=ac.createGain();v.gain.value=.55;saida.connect(v).connect(ac.destination);await Promise.all(Object.entries(SONS).map(async([q,b])=>{try{bufs[q]=await ac.decodeAudioData(Uint8Array.from(atob(b),c=>c.charCodeAt(0)).buffer)}catch(e){}}))}if(ac.state==='suspended')ac.resume()}
-/* lado pelo ponto do mapa; seguindo alguém, o volume cai com a distância até ele */
-function som(q,p){if(!ac||!bufs[q])return;const a=ac.currentTime;if(a-(ultS[q]??-1)<.035)return;ultS[q]=a;const s=ac.createBufferSource(),g=ac.createGain(),n=ac.createStereoPanner?ac.createStereoPanner():null;let v=GAN[q]??.6,l=0;if(p){l=Math.max(-.7,Math.min(.7,((p[0]-WX)/WS-.5)*1.5));if(seg!=null){const e=lugar(R[ri].pl[seg],quadroI());v*=Math.max(.12,1/(1+Math.hypot(p[0]-e[0],p[1]-e[1])/900))}}s.buffer=bufs[q];s.playbackRate.value=.97+Math.random()*.06;g.gain.value=v;s.connect(g);if(n){n.pan.value=l;g.connect(n).connect(saida)}else g.connect(saida);s.start()}
-function soa(a,b){if(!somOn||vel>4)return;for(const r of ruidos)if(r.t>a&&r.t<=b&&!(r.tiro&&vel>2)&&!(r.q==='bip'&&vel>2))som(r.q,r.p||lugar(R[ri].pl[r.j],quadroI()))}
+let somOn=false;try{somOn=localStorage.getItem('som')==='1'}catch(e){}
+const ligaSom=()=>SOM.liga().catch(()=>aviso('Não consegui carregar os sons. Confira a internet e tente de novo.'));
+// seguindo alguém, escuta do lugar dele e para onde ele olha; sem ninguém, os sons fortes do mapa inteiro, no lado em que estão
+function soa(a,b){if(!somOn)return;const o=seg!=null?SOM.onde(seg,b):null;SOM.anda(a,b,{vel,eu:seg,ou:o&&{p:[o.p[0],o.p[1],o.p[2]+64-18*o.ag],yaw:o.yaw,pit:o.pit},lado:p=>Math.max(-.7,Math.min(.7,((p[0]-WX)/WS-.5)*1.5))})}
 const ALTO='<svg viewBox="0 0 24 24"><path class="f" d="M4 9.5v5h3.5L12 19V5L7.500 9.500z"/>';function marcaSom(){const b=$('som');b.setAttribute('aria-pressed',somOn);b.innerHTML=ALTO+(somOn?'<path d="M15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/></svg>':'<path d="M16 9.500l5 5M21 9.500l-5 5"/></svg>')}
-async function trocaSom(){somOn=!somOn;guarda('som',somOn?1:0);marcaSom();if(somOn){await ligaSom();som('ak47');aviso(vel>4?'Sons ligados. Em 8x eles ficam mudos.':vel>2?'Sons ligados. Os tiros só tocam até 2x.':'Sons ligados.')}}$('som').onclick=trocaSom;marcaSom();
+async function trocaSom(){somOn=!somOn;guarda('som',somOn?1:0);marcaSom();if(somOn){await ligaSom();aviso(vel>4?'Sons ligados. Em 8x eles ficam mudos.':vel>2?'Sons ligados. Os tiros só tocam até 2x.':seg==null?'Sons ligados. Selecione um jogador para ouvir passos, recarga e troca de arma como ele.':'Sons ligados.')}else SOM.desliga()}$('som').onclick=trocaSom;marcaSom();
 // ---------- botões de opção
 const opc=(id,L,val,f,extra)=>{const e=$(id);e.innerHTML=L.map(o=>`<button data-o="${E(o[0])}" aria-pressed="${String(o[0])===String(val)}">${o[2]||''}${E(o[1])}${o[3]!=null?` <small class="num">${o[3]}</small>`:''}</button>`).join('');e.onclick=q=>{const b=q.target.closest('[data-o]');if(b)f(b.dataset.o)}};
 const bola=c=>`<i style="background:${c}"></i>`,curto=T=>{const n=D.teams[T];return n==='Natus Vincere'?'NAVI':n},TMS=()=>[0,1].flatMap(T=>['T','CT'].filter(s=>R.some(r=>r.team[s]===T)).map(s=>[T+'|'+s,`${curto(T)} de ${lado(s)}`,bola(SC[s])]));
