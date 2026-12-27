@@ -222,6 +222,20 @@ let wasm_bindgen;
             return takeFromExternrefTable0(ret[0]);
         }
         /**
+         * O que o servidor gravou de cada smoke (registro de cubos: paredes e pontos de saída) e de cada fogo (lugar e estado das 64 chamas), só nos ticks pedidos.
+         * @param {Int32Array} ticks
+         * @returns {any}
+         */
+        efeitos(ticks) {
+            const ptr0 = passArray32ToWasm0(ticks, wasm.__wbindgen_malloc);
+            const len0 = WASM_VECTOR_LEN;
+            const ret = wasm.demo_efeitos(this.__wbg_ptr, ptr0, len0);
+            if (ret[2]) {
+                throw takeFromExternrefTable0(ret[1]);
+            }
+            return takeFromExternrefTable0(ret[0]);
+        }
+        /**
          * @returns {any}
          */
         grenades() {

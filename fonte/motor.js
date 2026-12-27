@@ -53,7 +53,7 @@ function analisar(D, avisa, mapas){
  for(let i=0;i<G.tick.length;i++){const k=tn[str(G.grenade_type,i)],x=G.x[i];if(!k||x!==x)continue;const s=str(G.steamid,i),q=k+s+'|'+G.grenade_entity_id[i],l=lst[q];if(l&&G.tick[i]-l[l.length-1]<=8&&G.tick[i]>=l[l.length-1])l.push(G.tick[i]);else{const m=lst[q]=[G.tick[i]];m.i=[];(pr[k+s]||=[]).push(m)}lst[q].i.push(i)}
  const pts=[];for(let i=0;i<n;i+=7)if(C.health[i]>0&&!C.is_airborne[i]&&str(C.last_place_name,i))pts.push(i);
  const place=(x,y)=>{const b=[];for(const i of pts){const d=(C.X[i]-x)**2+(C.Y[i]-y)**2;if(b.length<15||d<b[14][0]){let j=b.length;while(j&&b[j-1][0]>d)j--;b.splice(j,0,[d,i]);if(b.length>15)b.pop()}}const m={};for(const[,i]of b){const s=str(C.last_place_name,i);m[s]=(m[s]||0)+1}return Object.entries(m).sort((a,b)=>b[1]-a[1])[0]?.[0]||'?'};
- const det={smoke:ev.smokegrenade_detonate,flash:ev.flashbang_detonate,he:ev.hegrenade_detonate,fire:ev.inferno_startburn,decoy:ev.decoy_started},exp={smoke:ev.smokegrenade_expired,fire:ev.inferno_expire},N=[],r2=v=>Math.round(v*100)/100;
+ const det={smoke:ev.smokegrenade_detonate,flash:ev.flashbang_detonate,he:ev.hegrenade_detonate,fire:ev.inferno_startburn,decoy:ev.decoy_started},exp={smoke:ev.smokegrenade_expired,fire:ev.inferno_expire},N=[],reais=[],r2=v=>Math.round(v*100)/100;
  for(const e of th){const s=uid(e),t=T(e),r=rnd(t),k=GK[e.weapon],j=ix[s],q=at(t,s);if(j==null||q==null)continue;const c=(pr[k+s]||[]).find(c=>c[0]-t>=-4&&c[0]-t<=40);if(!c)continue;
   const t0=c[0],te=c[c.length-1],d=det[k].find(d=>uid(d)===s&&T(d)>t0&&T(d)<=te+10),ok=d&&k!=='decoy',td=ok?T(d):te,li=c.i[c.i.length-1],L=ok?[d.x,d.y,d.z]:[G.x[li],G.y[li],G.z[li]];
   const x=ok&&exp[k]?exp[k].find(u=>u.entityid===d.entityid&&T(u)>td&&T(u)<td+1600):null,path=[];c.forEach((tk,m)=>{if(tk<=td&&m%6===0)path.push([Math.round(G.x[c.i[m]]),Math.round(G.y[c.i[m]]),Math.round(G.z[c.i[m]])])});path.push(L.map(Math.round));
@@ -65,7 +65,13 @@ function analisar(D, avisa, mapas){
    let u=t;for(;u>t-128;u--){const i=at(u,s);if(i!=null&&!C.is_airborne[i]&&Math.hypot(C.velocity_X[i]||0,C.velocity_Y[i]||0)<8)break}const i=at(u,s);if(i!=null){const d=Math.hypot(C.X[i]-C.X[st],C.Y[i]-C.Y[st]);if(d>24)o.p0={t:u-t,pos:[r2(C.X[i]),r2(C.Y[i]),r2(C.Z[i])],d:Math.round(d),mv:u<=t-128?1:0}}}
   if(k==='flash'&&ok){o.en=[];o.al=[];ids.forEach((z,m)=>{let a=null,b=0;for(let u=td-2;u<=td+5;u++){const i=at(u,z);if(i==null||!(C.health[i]>0))continue;const f=C.flash_duration[i]||0;if(a==null)a=f;b=Math.max(b,f)}if(a!=null&&b>a+.05&&b>=1)(P.get(z).t!==P.get(s).t?o.en:o.al).push([m,Math.round(b*10)/10])})}
   if(k==='he'||k==='fire'){const re=k==='he'?/hegrenade/:/inferno|molotov|incgrenade/;o.dmg=util.filter(h=>h[1]===j&&re.test(h[2])&&h[0]>=td-1&&h[0]<=td+(k==='he'?2:512)).reduce((a,h)=>a+h[3],0)}
-  N.push(o)}
+  if(ok&&(k==='smoke'||k==='fire'))reais.push([o,num(d.entityid),td,x?T(x):Math.min(r.x,td+(k==='smoke'?1410:450))]);N.push(o)}
+ // o que o servidor gravou de cada smoke e de cada fogo: paredes e pontos de saída da fumaça, lugar e hora em que cada chama nasceu e apagou
+ if(reais.length&&D.efeitos){avisa(82,'Lendo a forma real das smokes e do fogo');const Q=new Set;for(const[o,,a,b]of reais)if(o.k==='smoke')Q.add(Math.max(a+1,Math.min(a+300,b-2)));else for(let t=a;t<=b+8;t+=t<a+128?4:16)Q.add(t);
+  const E=D.efeitos(Int32Array.from([...Q].sort((a,b)=>a-b))),por=new Map;for(const e of E){const l=por.get(e.id);l?l.push(e):por.set(e.id,[e])}
+  for(const[o,id,a,b]of reais){const L=(por.get(id)||[]).filter(e=>e.t>=a&&e.t<=b+8&&(o.k==='smoke'?e.v:e.f));if(!L.length)continue;
+   if(o.k==='smoke'){const v=cubos(L[L.length-1].v);if(v)o.v={p:[...L[L.length-1].p].map(r2),b:v}}
+   else{const F=[];for(const e of L){const u=r2((e.t-a)/TR);for(let i=0;i*4<e.f.length;i++){const q=e.f.subarray(i*4,i*4+4),f=F[i];if(q[3]){if(!f)F[i]=[Math.round(q[0]),Math.round(q[1]),Math.round(q[2]),u,null];else if(f[4]!=null)f[4]=null}else if(f&&f[4]==null)f[4]=u}}const f=F.filter(Boolean);if(f.length)o.f=f}}}
  // movimento em 3D: 16 quadros por segundo de cada jogador, em colunas de diferenças (x, y, z em meias unidades; mira em centésimos; agachado + no ar + vivo)
  avisa(88,'Guardando os movimentos em 3D');
  {const S3=4,nt=[];for(const r of R)for(let t=r.s;t<=r.x;t+=S3)if(t>0)nt.push(t);const B=D.ticks(['X','Y','Z','yaw','pitch','duck_amount','is_airborne','health'],Int32Array.from(nt)),bs=B.steamid,cd={};bs.d.forEach((s,i)=>cd[s]=i);const rw=new Map;for(let i=0;i<B.tick.length;i++)if(bs.c[i]!==4294967295)rw.set(B.tick[i]*256+bs.c[i],i);
@@ -73,3 +79,7 @@ function analisar(D, avisa, mapas){
  for(const r of R){delete r.s0}
  return{v:2,kits:KD,map,step:STEP/TR,teams,players:ids.map((s,i)=>({n:P.get(s).name,t:P.get(s).t,dmg:dmg[i]})),weapons:wd,rounds:R,nades:N}
 }
+// registro de cubos da smoke. Quadros de 7 ticks: índice e tamanho (u16), um byte de estado, um de partes (1: pontos de saída de 8 bytes; 2: blocos de 4x4x4, índice u16 e 64 bits de parede, tudo em ordem de Morton).
+// Guarda só o que forma a nuvem (até 280 ticks): quantos pontos, x y z de cada um, e por bloco o índice, o quadro e os 64 bits
+function cubos(b){const v=new DataView(b.buffer,b.byteOffset,b.length),S=[],B=[];let o=0;while(o+6<=b.length){const q=v.getUint16(o,true),n=v.getUint16(o+2,true),fim=o+4+n;if(n<2||fim>b.length)break;let p=o+6;const f=b[o+5];if(f&1){const c=b[p++];for(let i=0;i<c&&p+8<=fim;i++,p+=8)S.push(b[p],b[p+1],b[p+2])}if(f&2&&p+2<=fim){const c=v.getUint16(p,true);p+=2;for(let i=0;i<c&&p+10<=fim;i++,p+=10)if(q<=40)B.push(b[p],b[p+1],q,...b.subarray(p+2,p+10))}o=fim}
+ return S.length&&B.length?btoa(String.fromCharCode(S.length/3,...S,...B)):null}
