@@ -1,0 +1,4 @@
+// uso: node simp.mjs base alvo1 alvo2 : P (f32x3) A (f32x5: normal uv) I (u32) -> I1 I2
+import{MeshoptSimplifier as S}from'/root/arm/nm/node_modules/meshoptimizer/index.js';import fs from'fs';await S.ready;
+const[,,b,...alvos]=process.argv,r=f=>{const q=fs.readFileSync(f);return q.buffer.slice(q.byteOffset,q.byteOffset+q.length)},P=new Float32Array(r(b+'.p')),A=new Float32Array(r(b+'.a')),I=new Uint32Array(r(b+'.i'));
+alvos.forEach((t,k)=>{t=+t*3;let o=I;if(I.length>t)o=S.simplifyWithAttributes(I,P,3,A,5,[.4,.4,.4,1,1],null,t,1,['Prune'])[0];if(o.length>t*1.25||o.length<t*.4){const c=[S.simplify(I,P,3,t,1,['Permissive'])[0],S.simplifyWithAttributes(I,P,3,A,5,[.4,.4,.4,1,1],null,t,1,[])[0]].filter(c=>c.length>=t*.4).sort((a,b)=>a.length-b.length);if(c.length)o=c[0]}fs.writeFileSync(b+'.o'+k,Buffer.from(o.buffer,o.byteOffset,o.byteLength))});
