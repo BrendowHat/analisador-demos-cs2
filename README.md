@@ -41,3 +41,5 @@ Depois de mudar algo, rode `python3 monta.py` dentro de `fonte`.
 - Radares, ícones, sons e Counter-Strike 2: propriedade da Valve. Este projeto não tem ligação com a Valve.
 
 Fontes embutidas: Anton e Saira Semi Condensed, sob a licença SIL Open Font License 1.1 (https://openfontlicense.org).
+
+Os mapas 2D de Ancient, Anubis, Cache, Dust2, Inferno, Mirage e Nuke são do [setpos.gg](https://github.com/setposgg/cs2-minimaps), com licença [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Mudança feita aqui: as letras A e B nos bombs.
