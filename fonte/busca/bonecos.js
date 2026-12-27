@@ -70,7 +70,7 @@ const trB=b=>b.tr&&b.tr.length>3?b.tr:null;
 function ondeB(b,agora){const L=trB(b);if(!L)return null;const D=(L.length-1)/16,u=((agora-(b._t||(Object.defineProperty(b,'_t',{value:agora,writable:true,enumerable:false,configurable:true}),agora)))/1000)%(D+1.2),x=Math.min(L.length-1,u*16),i=Math.min(L.length-2,Math.floor(x)),f=x-i,A=L[i],B=L[i+1],q=u>D;return{p:[0,1,2].map(k=>A[k]+(B[k]-A[k])*f),yaw:A[3]+difA(B[3],A[3])*f,pit:A[4]+(B[4]-A[4])*f,ag:A[5]+(B[5]-A[5])*f,ar:!q&&!!A[6],v:q?[0,0]:[(B[0]-A[0])*16,(B[1]-A[1])*16]}}
 const ANB=new WeakMap;let tAB=0;
 function corposB(agora,mir){let dt=(agora-tAB)/1000;tAB=agora;if(!(dt>=0&&dt<.25))dt=dt>=.25?.25:1/60;return BN().map((b,i)=>{const r=RB.get(b),u=r?(agora-r.t0)/1000:0,cg=r&&r.k==='flash'?r.s-u:0,c=cg>0?Math.min(.5,cg/2.4):0,m=mortoB(b,agora);let e=ANB.get(b);if(!e)ANB.set(b,e={});const o=!m&&ondeB(b,agora);if(o){b.p=o.p;b.yaw=+o.yaw.toFixed(2);b.pit=+o.pit.toFixed(2);b.ag=o.ag>.5}if(m)e.mt=(e.mt||0)+dt;else e.mt=0;
- const an=G3&&G3.anda?G3.anda(e,{p:b.p,yaw:b.yaw,pit:b.pit||0,v:o?o.v:[0,0],ag:o?o.ag:b.ag?1:0,ar:o?o.ar:false,cego:cg,morto:m?e.mt:-1,lado:b.t==='CT'?'CT':'T'},dt):null;
+ const an=G3&&G3.anda?G3.anda(e,{p:b.p,yaw:b.yaw,pit:b.pit||0,v:o?o.v:[0,0],ag:o?o.ag:b.ag?1:0,ar:o?o.ar:false,cego:cg,morto:m?e.mt:-1,lado:b.t==='CT'?'CT':'T',k:b.t==='CT'?'m4a4':'ak47'},dt):null;
  return{m:'boneco',an,p:m&&!an?[b.p[0],b.p[1],b.p[2]+5]:b.p,yaw:b.yaw,rola:m&&!an?-1.5:0,sz:b.ag?.75:1,lado:b.t==='CT'?'CT':'T',ag:b.ag,cor:COLR[b.t]||COLR.T,br:c,h:i===mir?1:OP.bon&&!b.fora?.45:0,ap:b.fora}})}
 // partículas dos efeitos que ainda estão acontecendo
 const ale=(a,b)=>{const v=Math.sin(a*127.1+b*311.7)*43758.5453;return v-Math.floor(v)};
@@ -167,4 +167,4 @@ function cartaoB(){const e=$('ob'),b=BN()[MIR];if(!b||RISCO||segB||par||TN&&TN.b
 // ---------- barra de granadas, na ordem das teclas do CS2
 const HUDK=[['he',6],['flash',7],['smoke',8],['fire',0],['inc',0]];
 function hud(){$('hg').innerHTML=`<div>${HUDK.map(([q,t])=>`<button data-o="${q}" aria-pressed="${q===k}" aria-label="${K[q]}, tecla ${t}">${q===k?`<b>${K[q]}</b>`:""}${ic(IG[q],q===k?34:26)}<kbd>${t}</kbd></button>`).join('')}</div>`}
-let modB=false;async function modelosB(){modelosG();modelosE();if(modB||!G3)return;modB=true;try{const r=await fetch('busca/corpos.bin?v=1');if(!r.ok)throw r.status;G3.bonecos(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());pede()}catch(e){modB=false;console.error(e)}}
+const abreP=async f=>{const r=await fetch(`busca/${f}.bin?v=1`);if(!r.ok)throw r.status;return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()};let modB=false;async function modelosB(){modelosG();modelosE();if(modB||!G3)return;modB=true;try{const[a,b]=await Promise.all([abreP('bonecos'),abreP('bracos').catch(e=>(console.error(e),null))]);G3.bonecos(a,b);pede()}catch(e){modB=false;console.error(e)}}

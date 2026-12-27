@@ -20,7 +20,7 @@ function analisar(D, avisa, mapas){
  const need=new Set;for(const r of R)for(let t=r.s;t<=r.x;t+=STEP)need.add(t);
  for(const e of th)for(let t=T(e)-128;t<T(e)+12;t++)need.add(t);for(const e of ev.flashbang_detonate)if(rnd(T(e)))for(let t=T(e)-2;t<T(e)+6;t++)need.add(t);
  avisa(45,'Lendo as posições dos jogadores');
- const C=D.ticks(['X','Y','Z','yaw','pitch','health','team_num','active_weapon_name','is_airborne','velocity_X','velocity_Y','flash_duration','last_place_name','duck_amount','m_flThrowStrength','team_clan_name','current_equip_value','inventory','armor_value','has_helmet','has_defuser','balance','FORWARD','LEFT','BACK','RIGHT','JUMP','DUCK','is_walking','FIRE','RIGHTCLICK'],Int32Array.from([...need].filter(t=>t>0).sort((a,b)=>a-b)));
+ const C=D.ticks(['X','Y','Z','yaw','pitch','health','team_num','active_weapon_name','is_airborne','velocity_X','velocity_Y','flash_duration','last_place_name','duck_amount','m_flThrowStrength','team_clan_name','current_equip_value','inventory','armor_value','has_helmet','has_defuser','balance','FORWARD','LEFT','BACK','RIGHT','JUMP','DUCK','is_walking','FIRE','RIGHTCLICK','is_in_reload','is_scoped','zoom_lvl'],Int32Array.from([...need].filter(t=>t>0).sort((a,b)=>a-b)));
  const str=(c,i)=>c&&c.c[i]!==4294967295?c.d[c.c[i]]:null,n=C.tick.length,sid=C.steamid,ids0=[],seen=new Map;
  const row=new Map;for(let i=0;i<n;i++){const s=sid.c[i];if(s===4294967295||sid.d[s]==='0')continue;row.set(C.tick[i]*256+s,i)}
  const code={};sid.d.forEach((s,i)=>code[s]=i);const at=(t,s)=>row.get(t*256+code[s]);
@@ -39,6 +39,8 @@ function analisar(D, avisa, mapas){
  // kit: armas e granadas (sem a faca), colete, capacete, kit de desarme e dinheiro, só quando mudam
  const KD=C.inventory?C.inventory.d.map(k=>k?k.split('|').filter(x=>x&&!/knife|karambit|bayonet|daggers|navaja|talon/i.test(x)):[]):[];
  if(C.inventory)for(const r of R)ids.forEach((s,j)=>{const k=[],a=[],m=[];let l=null;for(let t=r.s;t<=r.x;t+=STEP){const i=at(t,s)??l;if(i==null){k.push(-1);a.push(0);m.push(0);continue}l=i;const q=C.inventory.c[i];k.push(q===4294967295?-1:q);a.push((C.armor_value[i]||0)+(C.has_helmet[i]?1000:0)+(C.has_defuser[i]?10000:0));m.push(C.balance[i]||0)}const p=r.pl[j];p.k=rle(k);p.ar=rle(a);p.m=rle(m)});
+ // recarregando (1) e luneta aberta (2 ou 4): o 3D usa para a animação e a mira
+ if(C.is_in_reload)for(const r of R)ids.forEach((s,j)=>{const f=[];for(let t=r.s;t<=r.x;t+=STEP){const i=at(t,s);f.push(i==null?0:(C.is_in_reload[i]?1:0)|(C.is_scoped&&C.is_scoped[i]?C.zoom_lvl[i]>1?4:2:0))}r.pl[j].f=rle(f)});
  const uid=e=>String(e.user_steamid??''),aid=e=>String(e.attacker_steamid??'');
  for(const k of ev.player_death){const r=rnd(T(k)),v=ix[uid(k)];if(!r||v==null)continue;const a=ix[aid(k)]??null;r.kills.push({t:rt(r,T(k)),a,v,w:k.weapon,hs:k.headshot?1:0,sm:k.thrusmoke?1:0,x:Math.round(k.user_X),y:Math.round(k.user_Y),ax:a==null||k.attacker_X==null?null:Math.round(k.attacker_X),ay:a==null||k.attacker_Y==null?null:Math.round(k.attacker_Y),as:ix[String(k.assister_steamid??'')]??null,fa:k.assistedflash?1:0})}
  for(const k of ev.weapon_fire){const r=rnd(T(k)),j=ix[uid(k)];if(r&&j!=null&&!GK[k.weapon]&&!/knife|bayonet/.test(k.weapon))r.shots.push([rt(r,T(k)),j])}
