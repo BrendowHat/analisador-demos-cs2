@@ -3,11 +3,17 @@ const TOM=`uniform vec4 Ta,Tb;uniform float Te;uniform highp sampler3D Lt;
  vec3 cv(vec3 q){vec3 m=q*Ta.x+Ta.y;return q*(Tb.z*(q*Ta.x+Ta.y*Ta.z)-Tb.y*m)/(Tb.z*(q*m+Tb.z*Tb.x));}
  vec3 tom(vec3 q){q=min(max(q,vec3(0.))*Te*2.8,vec3(Tb.w));q=clamp(cv(q)/cv(vec3(Tb.w)),0.,1.);q=mix(q*12.92,1.055*pow(max(q,vec3(1e-5)),vec3(1./2.4))-.055,step(.0031308,q));return texture(Lt,q*.96875+.015625).rgb;}
 `;
+// céu do mapa em panorama e a neblina dele: a cor da neblina de longe é o próprio céu, borrado
+const CEU=`uniform sampler2D Cu;uniform vec4 Cp,Ga,Gb,Gc,Ca,Cb;
+ vec3 ceuL(vec3 d,float l){d=normalize(d);vec3 q=textureLod(Cu,vec2(atan(d.y,d.x)*.15915494+.5,acos(clamp(d.z,-1.,1.))*.31830989),l).rgb;return pow(q,vec3(2.4))*Cp.x;}
+ vec3 neb(vec3 c,vec3 w,vec3 r){float l=length(r);if(Ga.w>0.)c=mix(c,Ga.rgb,pow(clamp(l*Gb.y+Gb.x,1e-4,1.),Gb.z)*pow(clamp(w.z*Gc.y+Gc.x,1e-4,1.),Gc.z)*Ga.w);
+  if(Ca.w>0.){float f=clamp(pow(max(l*Ca.y+Ca.x,1e-4),Ca.z),0.,1.)*clamp(pow(max(w.z*Cb.y+Cb.x,1e-4),Cb.z),0.,1.);if(f>.001)c=mix(c,ceuL(r,clamp(1.-f*Cp.z,0.,1.)*Cp.y),f*Ca.w);}return c;}
+`;
 function luz3D(g,prog,flu){
- const lt=g.createTexture(),pb=g.createTexture(),lv=g.createTexture(),w1=g.createTexture(),w2=g.createTexture(),vz=g.createVertexArray();let H=null,G=null,ruido=false;
+ const lt=g.createTexture(),pb=g.createTexture(),lv=g.createTexture(),w1=g.createTexture(),w2=g.createTexture(),vz=g.createVertexArray(),cu=g.createTexture();let H=null,G=null,ruido=false;
  const am=(f,w)=>{for(const[k,v]of[[g.TEXTURE_MIN_FILTER,f],[g.TEXTURE_MAG_FILTER,f],[g.TEXTURE_WRAP_S,w],[g.TEXTURE_WRAP_T,w],[g.TEXTURE_WRAP_R,w]])g.texParameteri(g.TEXTURE_3D,k,v)},poe=(t,f,x,y,z,F,T,d,w=g.CLAMP_TO_EDGE)=>{g.activeTexture(g.TEXTURE0);g.bindTexture(g.TEXTURE_3D,t);g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL,false);g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);g.pixelStorei(g.UNPACK_ALIGNMENT,1);g.texImage3D(g.TEXTURE_3D,0,f,x,y,z,0,F,T,d);am(g.LINEAR,w);g.pixelStorei(g.UNPACK_ALIGNMENT,4)};
  // sem o arquivo do mapa: curva neutra
- const neutro=()=>{H={t:[0,0,1,.5,1,0,1,.5],e:[1,1]};G=null;const n=32,d=new Uint8Array(n*n*n*3);for(let i=0;i<n**3;i++)d.set([i%n,(i/n|0)%n,i/n/n|0].map(v=>v/31*255),i*3);poe(lt,g.RGB8,n,n,n,g.RGB,g.UNSIGNED_BYTE,d);poe(pb,g.RGBA8,1,1,1,g.RGBA,g.UNSIGNED_BYTE,new Uint8Array([140,140,145,190]))};neutro();
+ const neutro=()=>{H={t:[0,0,1,.5,1,0,1,.5],e:[1,1]};G=null;g.activeTexture(g.TEXTURE0);g.bindTexture(g.TEXTURE_2D,cu);g.texImage2D(g.TEXTURE_2D,0,g.RGBA8,1,1,0,g.RGBA,g.UNSIGNED_BYTE,new Uint8Array([150,185,225,255]));g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.LINEAR);const n=32,d=new Uint8Array(n*n*n*3);for(let i=0;i<n**3;i++)d.set([i%n,(i/n|0)%n,i/n/n|0].map(v=>v/31*255),i*3);poe(lt,g.RGB8,n,n,n,g.RGB,g.UNSIGNED_BYTE,d);poe(pb,g.RGBA8,1,1,1,g.RGBA,g.UNSIGNED_BYTE,new Uint8Array([140,140,145,190]))};neutro();
  function carrega(ab){const v=new DataView(ab);if(v.getUint32(0,true)!==0x315a554c)throw Error('luz');const n=v.getUint32(4,true),h=JSON.parse(new TextDecoder().decode(new Uint8Array(ab,8,n)));let o=8+n;const c=h.n**3,L=new Uint8Array(ab,o,c*3),l=new Uint8Array(c*3);o+=c*3;for(let k=0;k<3;k++){let a=0;for(let i=0;i<c;i++){a=a+L[k*c+i]&255;l[i*3+k]=a}}
   const[a,b,z]=h.d,N=a*b*z,le=()=>{const q=new Uint8Array(ab,o,N),r=new Uint8Array(N);o+=N;for(let i=0;i<N;i+=a){let s=0;for(let j=0;j<a;j++){s=s+q[i+j]&255;r[i+j]=s}}return r},P=Array.from({length:19},le);for(let f=0;f<6;f++)for(let i=0;i<N;i++){P[6+f][i]+=P[f][i];P[12+f][i]+=P[f][i]}
   // G.c[face]=[r,g,b] em log; G.s = sol 0..15
@@ -35,10 +41,13 @@ function luz3D(g,prog,flu){
    float A=smoothstep(0.,.2,clamp(mix(e-1.+w,e+w,e),0.,1.));k+=vec4(min(z*A,vec3(1.)),A)*(1.-k.a);if(k.a>.991){k.a=1.;break;}}
   c=vec4(k)*S.w;}`);
  const al={f:g.createFramebuffer(),c:g.createTexture(),W:0,H:0,m:0};
- return{carrega,solta:neutro,vz,get tem(){return!!G},
+ return{carrega,solta:neutro,vz,get tem(){return!!G},get mat(){return H.mat},
   // o olho do jogo só varia dentro da faixa que o mapa permite
   tom(u,ga){const t=H.t,W=2**t[7];g.uniform4f(u.Ta,t[1],t[2],t[3],0);g.uniform4f(u.Tb,t[4],t[5],t[6],W);g.uniform1f(u.Te,Math.max(H.e[0],Math.min(H.e[1],ga))*2**t[0]);g.activeTexture(g.TEXTURE13);g.bindTexture(g.TEXTURE_3D,lt);g.uniform1i(u.Lt,13)},
-  sondas(u){g.activeTexture(g.TEXTURE14);g.bindTexture(g.TEXTURE_3D,pb);g.uniform1i(u.Pb,14);g.uniform3fv(u.Pm,G?G.mn:[0,0,0]);g.uniform3fv(u.Pd,G?G.d.map(v=>v*G.p):[1,1,1])},
+  // im: panorama do céu
+ poeCeu(im){g.activeTexture(g.TEXTURE0);g.bindTexture(g.TEXTURE_2D,cu);g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL,false);g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);g.texImage2D(g.TEXTURE_2D,0,g.RGBA8,g.RGBA,g.UNSIGNED_BYTE,im);g.generateMipmap(g.TEXTURE_2D);for(const[k,v]of[[g.TEXTURE_MIN_FILTER,g.LINEAR_MIPMAP_LINEAR],[g.TEXTURE_MAG_FILTER,g.LINEAR],[g.TEXTURE_WRAP_S,g.REPEAT],[g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE]])g.texParameteri(g.TEXTURE_2D,k,v)},
+ ceu(u){const c=H.ceu||{},G=c.g,C=c.c;g.activeTexture(g.TEXTURE15);g.bindTexture(g.TEXTURE_2D,cu);g.uniform1i(u.Cu,15);g.uniform4f(u.Cp,c.topo||1.2,c.mip||0,C?C.b:0,0);if(u.Ga){g.uniform4f(u.Ga,...(G?[...G.c,G.o]:[0,0,0,0]));if(G){g.uniform4f(u.Gb,...G.d,0);g.uniform4f(u.Gc,...G.h,0)}g.uniform4f(u.Ca,...(C?[...C.d,C.o]:[0,1,1,0]));if(C)g.uniform4f(u.Cb,...C.h,0)}},
+ sondas(u){g.activeTexture(g.TEXTURE14);g.bindTexture(g.TEXTURE_3D,pb);g.uniform1i(u.Pb,14);g.uniform3fv(u.Pm,G?G.mn:[0,0,0]);g.uniform3fv(u.Pd,G?G.d.map(v=>v*G.p):[1,1,1])},
   // desenha a smoke num quadro menor; devolve a textura (cor linear já multiplicada pela cobertura)
   fumaca(s,q,o){if(!ruido)fazRuido();const e=s.W<500?1:2,W=Math.ceil(s.W/e),h=Math.ceil(s.H/e);if(al.W!==W||al.H!==h){al.W=W;al.H=h;g.activeTexture(g.TEXTURE0);g.bindTexture(g.TEXTURE_2D,al.c);g.texImage2D(g.TEXTURE_2D,0,flu?g.RGBA16F:g.RGBA8,W,h,0,g.RGBA,flu?g.HALF_FLOAT:g.UNSIGNED_BYTE,null);for(const[k,v]of[[g.TEXTURE_MIN_FILTER,g.LINEAR],[g.TEXTURE_MAG_FILTER,g.LINEAR],[g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE],[g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE]])g.texParameteri(g.TEXTURE_2D,k,v);g.bindFramebuffer(g.FRAMEBUFFER,al.f);g.framebufferTexture2D(g.FRAMEBUFFER,g.COLOR_ATTACHMENT0,g.TEXTURE_2D,al.c,0)}
    volume(o.p);g.bindFramebuffer(g.FRAMEBUFFER,al.f);g.drawBuffers([g.COLOR_ATTACHMENT0]);g.viewport(0,0,W,h);g.disable(g.DEPTH_TEST);g.disable(g.BLEND);g.useProgram(fu.p);const u=fu.u;g.activeTexture(g.TEXTURE1);g.bindTexture(g.TEXTURE_2D,flu?s.d:s.c);g.uniform1i(u.D,1);g.uniform1i(u.pr,flu?1:0);g.uniform2f(u.Y,q.tx,q.ty);for(const[k,v]of[['F',q.F],['L',q.L],['U',q.U],['E',q.p],['So',q.S],['Sc',q.Sc],['Co',o.cor||[1,1,1]]])g.uniform3fv(u[k],v);g.uniform4f(u.S,o.p[0]-320,o.p[1]-320,o.p[2]-320,o.o||1);g.uniform1f(u.t,o.t);g.uniform1f(u.ab,o.ab??1);const Q=(o.he||[]).slice(-5);g.uniform1i(u.nh,Q.length);if(Q.length)g.uniform4fv(u.He,Q.flat());

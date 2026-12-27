@@ -35,6 +35,8 @@ Depois de mudar algo, rode `python3 monta.py` dentro de `fonte`.
 - Diretrizes de interface: [skills de Emil Kowalski](https://github.com/emilkowalski/skills) e [web-design-engineer, de ConardLi](https://github.com/ConardLi/garden-skills), licença MIT.
 - Leitura das demos: [demoparser](https://github.com/LaihoE/demoparser), de LaihoE, licença MIT (cópia em `fonte/leitor/LICENSE-demoparser`), com adaptação para o navegador.
 - Mapas 3D, luz e cores: arquivos do jogo lidos com o [Source 2 Viewer / ValveResourceFormat](https://github.com/ValveResourceFormat/ValveResourceFormat), licença MIT (cópia em `fonte/busca/LICENSE-ValveResourceFormat`). A curva de cor e a leitura das sondas de luz em `busca3l.js` seguem o código dele.
+- Densidade da borda da smoke: medida do [nades-sandbox](https://github.com/nu-sync/nades-sandbox), licença MIT (cópia em `fonte/busca/LICENSE-nades-sandbox`).
+- Texturas, céus e malhas dos mapas são da Valve, reduzidos, para um site gratuito de fã. Não use em nada comercial.
 - A ideia de levar a smoke a este nível veio da [comparação feita por watti](https://x.com/n3c1k/status/2136805069714538502).
 - Radares, ícones, sons e Counter-Strike 2: propriedade da Valve. Este projeto não tem ligação com a Valve.
 
