@@ -8,21 +8,29 @@ pub type V=[f32;3];
 pub fn norm(a:V)->V{let l=dot(a,a).sqrt();if l>0.{mul(a,1./l)}else{a}}
 #[derive(Clone,Copy)]pub struct Tri{pub v:[V;3],pub n:V,pub a:u8}
 #[derive(Clone,Copy)]struct No{mn:V,e:u32,mx:V,q:u32} // q>0: folha com q triângulos a partir de e; senão filhos e, e+1
+struct Cx{l:V,h:V} // caixa de um triângulo; o número dele anda junto, num vetor à parte, para caber na memória já solta
 pub struct Mapa{pub t:Vec<Tri>,no:Vec<No>}
 #[derive(Clone,Copy)]pub struct Hit{pub f:f32,pub n:V,pub a:u8,pub i:u32}
 impl Mapa{
- pub fn novo(mut t:Vec<Tri>)->Mapa{t.retain(|t|dot(t.n,t.n)>0.5);let n=t.len();let mut m=Mapa{t,no:Vec::with_capacity(n)};if n>0{m.no.push(No{mn:[0.;3],e:0,mx:[0.;3],q:0});m.faz(0,0,n)}m}
- fn faz(&mut self,i:usize,a:usize,b:usize){let(mut mn,mut mx,mut cn,mut cx)=([1e9;3],[-1e9f32;3],[1e9f32;3],[-1e9f32;3]);
-  for t in &self.t[a..b]{for k in 0..3{let(x,y,z)=(t.v[0][k],t.v[1][k],t.v[2][k]);let(l,h)=(x.min(y).min(z),x.max(y).max(z));mn[k]=l.min(mn[k]);mx[k]=h.max(mx[k]);let c=(l+h)*0.5;cn[k]=c.min(cn[k]);cx[k]=c.max(cx[k])}}
+ pub fn novo(mut t:Vec<Tri>)->Mapa{t.retain(|t|dot(t.n,t.n)>0.5);let n=t.len();let mut m=Mapa{t,no:Vec::with_capacity(n)};if n>0{
+  // a divisão mexe só nas caixas; os triângulos mudam de lugar uma vez, no fim
+  let mut cs:Vec<Cx>=m.t.iter().map(|t|{let[a,b,c]=t.v;Cx{l:[0,1,2].map(|k|a[k].min(b[k]).min(c[k])),h:[0,1,2].map(|k|a[k].max(b[k]).max(c[k]))}}).collect();let mut id:Vec<u32>=(0..n as u32).collect();
+  m.no.push(No{mn:[0.;3],e:0,mx:[0.;3],q:0});m.faz(&mut cs,&mut id,0,0,n);
+  for i in 0..n{if id[i]==u32::MAX{continue}let g=m.t[i];let mut j=i;loop{let o=id[j]as usize;id[j]=u32::MAX;if o==i{m.t[j]=g;break}m.t[j]=m.t[o];j=o}}}m}
+ fn faz(&mut self,cs:&mut[Cx],id:&mut[u32],i:usize,a:usize,b:usize){#[inline(always)]fn mi(a:f32,b:f32)->f32{if a<b{a}else{b}}#[inline(always)]fn ma(a:f32,b:f32)->f32{if a>b{a}else{b}}
+  let(mut mn,mut mx,mut cn,mut cx)=([1e9;3],[-1e9f32;3],[1e9f32;3],[-1e9f32;3]);
+  for t in &cs[a..b]{for k in 0..3{let(l,h)=(t.l[k],t.h[k]);mn[k]=mi(l,mn[k]);mx[k]=ma(h,mx[k]);let c=(l+h)*0.5;cn[k]=mi(c,cn[k]);cx[k]=ma(c,cx[k])}}
   self.no[i].mn=mn;self.no[i].mx=mx;let q=b-a;if q<=3{self.no[i].e=a as u32;self.no[i].q=q as u32;return}
-  // divisão por SAH em 12 faixas
-  let mut best=(1e30f32,0usize,0f32);for k in 0..3{let w=cx[k]-cn[k];if w<1e-3{continue}const B:usize=12;let mut bb=[([1e9f32;3],[-1e9f32;3],0usize);B];
-   for t in &self.t[a..b]{let l=[0,1,2].map(|j|t.v[0][j].min(t.v[1][j]).min(t.v[2][j]));let h=[0,1,2].map(|j|t.v[0][j].max(t.v[1][j]).max(t.v[2][j]));let c=(l[k]+h[k])*0.5;let z=(((c-cn[k])/w*B as f32)as usize).min(B-1);let s=&mut bb[z];for j in 0..3{s.0[j]=s.0[j].min(l[j]);s.1[j]=s.1[j].max(h[j])}s.2+=1}
-   let ar=|r:&[([f32;3],[f32;3],usize)]|{let(mut l,mut h,mut n)=([1e9f32;3],[-1e9f32;3],0);for s in r{for j in 0..3{l[j]=l[j].min(s.0[j]);h[j]=h[j].max(s.1[j])}n+=s.2}if n==0{(0.,0)}else{let d=sub(h,l);(d[0]*d[1]+d[1]*d[2]+d[2]*d[0],n)}};
-   for z in 1..B{let(x,y)=(ar(&bb[..z]),ar(&bb[z..]));if x.1==0||y.1==0{continue}let c=x.0*x.1 as f32+y.0*y.1 as f32;if c<best.0{best=(c,k,cn[k]+w*z as f32/B as f32)}}}
-  let mut m=a;if best.0<1e29{let(k,p)=(best.1,best.2);for j in a..b{let t=&self.t[j];let l=t.v[0][k].min(t.v[1][k]).min(t.v[2][k]);let h=t.v[0][k].max(t.v[1][k]).max(t.v[2][k]);if (l+h)*0.5<p{self.t.swap(j,m);m+=1}}}
+  // divisão por SAH em 12 faixas, os três eixos na mesma passada
+  const B:usize=12;let mut bb=[[([1e9f32;3],[-1e9f32;3],0usize);B];3];let w=sub(cx,cn);
+  for t in &cs[a..b]{for k in 0..3{if w[k]<1e-3{continue}let c=(t.l[k]+t.h[k])*0.5;let z=(((c-cn[k])/w[k]*B as f32)as usize).min(B-1);let s=&mut bb[k][z];for j in 0..3{s.0[j]=mi(s.0[j],t.l[j]);s.1[j]=ma(s.1[j],t.h[j])}s.2+=1}}
+  let mut best=(1e30f32,0usize,0f32);for k in 0..3{if w[k]<1e-3{continue}let bb=&bb[k];
+   // área e quantidade à esquerda e à direita de cada corte
+   let mut r=[[(0f32,0usize);B];2];for(d,r)in r.iter_mut().enumerate(){let(mut l,mut h,mut n)=([1e9f32;3],[-1e9f32;3],0);for z in 0..B{let g=if d==0{z}else{B-1-z};let s=&bb[g];for j in 0..3{l[j]=mi(l[j],s.0[j]);h[j]=ma(h[j],s.1[j])}n+=s.2;if n>0{let d=sub(h,l);r[g]=(d[0]*d[1]+d[1]*d[2]+d[2]*d[0],n)}}}
+   for z in 1..B{let(x,y)=(r[0][z-1],r[1][z]);if x.1==0||y.1==0{continue}let c=x.0*x.1 as f32+y.0*y.1 as f32;if c<best.0{best=(c,k,cn[k]+w[k]*z as f32/B as f32)}}}
+  let mut m=a;if best.0<1e29{let(k,p)=(best.1,best.2);for j in a..b{if (cs[j].l[k]+cs[j].h[k])*0.5<p{cs.swap(j,m);id.swap(j,m);m+=1}}}
   if m==a||m==b{m=(a+b)/2}
-  let f=self.no.len();self.no.push(No{mn:[0.;3],e:0,mx:[0.;3],q:0});self.no.push(No{mn:[0.;3],e:0,mx:[0.;3],q:0});self.no[i].e=f as u32;self.no[i].q=0;self.faz(f,a,m);self.faz(f+1,m,b)}
+  let f=self.no.len();self.no.push(No{mn:[0.;3],e:0,mx:[0.;3],q:0});self.no.push(No{mn:[0.;3],e:0,mx:[0.;3],q:0});self.no[i].e=f as u32;self.no[i].q=0;self.faz(cs,id,f,a,m);self.faz(cs,id,f+1,m,b)}
  /// caixa de meia-aresta h, de p até p+d; máscara de camadas
  pub fn varre(&self,p:V,d:V,h:V,masc:u32)->Option<Hit>{let inv=d.map(|x|if x.abs()<1e-12{1e12f32.copysign(x)}else{1./x});let mut best=Hit{f:1.0,n:[0.;3],a:0,i:u32::MAX};let mut pil=[0u32;64];let mut s=1;
   while s>0{s-=1;let n=&self.no[pil[s]as usize];if !cx(n,p,inv,h,best.f){continue}
