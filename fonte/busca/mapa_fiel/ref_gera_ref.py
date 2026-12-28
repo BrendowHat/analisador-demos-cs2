@@ -1,4 +1,5 @@
 # reflexos do mapa -> busca/<mapa>.ref : imagens de reflexo por nível, volumes, e rugosidade/metal de cada material que reflete no jogo
+# (cópias com o prefixo ref_: para rodar, ponha estes arquivos juntos como base.py, cubos.py, kv.py e vm.py; vt.py é o leitor de texturas do mapa)
 import sys,io,gzip,pickle
 sys.path.insert(0,'/root/ref')
 from vm import *
@@ -25,13 +26,13 @@ def lento(t): # formato raro: usa o Source 2 Viewer
         q='/tmp/lt/'+t+'_c';os.makedirs(os.path.dirname(q),exist_ok=True);open(q,'wb').write(vt.bruto(t));subprocess.run(['/tmp/s2v/Source2Viewer-CLI','-i',q,'-o','/tmp/lt/out/','-d','--texture_decode_flags','none'],capture_output=True);import glob
         f=glob.glob('/tmp/lt/**/'+t.rsplit('/',1)[-1][:-5]+'*.png',recursive=True);return np.array(Image.open(f[0]).convert('RGBA'))
     except Exception as e:print('nao li',t[-50:],repr(e)[:60]);return None
-IBL1={'csgo_complex','csgo_simple','csgo_environment','csgo_environment_blend','csgo_static_overlay','csgo_foliage','csgo_glass'}
+IBL1={'csgo_complex','csgo_simple','csgo_environment','csgo_environment_blend','csgo_static_overlay','csgo_foliage','csgo_glass','csgo_simple_2way_blend','csgo_simple_3layer_parallax'}
 def camadas(x): # [(rugosidade: textura, brilho, contraste), (metal: textura, canal) ou número]
     s=x['sh'][:-4];I,F,V,t=x['I'],x['F'],x['V'],x['T']
     if 'environment' in s:
         r=[]
         for l in'123':
-            if t.get('g_tNormal'+l):r.append((t['g_tNormal'+l],F.get('g_fTextureRoughnessBrightness'+l,0.),F.get('g_fTextureRoughnessContrast'+l,1.),(t['g_tHeight'+l],3) if I.get('g_bMetalness'+l,1) and t.get('g_tHeight'+l) else 0.))
+            if t.get('g_tNormal'+l):r.append((t['g_tNormal'+l],(F.get('g_fTextureRoughnessBrightness'+l,1.),),F.get('g_fTextureRoughnessContrast'+l,1.),(t['g_tHeight'+l],3) if I.get('g_bMetalness'+l,1) and t.get('g_tHeight'+l) else 0.))
         return r
     if 'lightmapped' in s:
         r=[]
@@ -39,8 +40,13 @@ def camadas(x): # [(rugosidade: textura, brilho, contraste), (metal: textura, ca
             n=t.get(f'g_tLayer{l}NormalRoughness');b=V.get(f'g_vLayer{l}RoughnessBrightnessContrast',[0,1])
             if n:r.append((n,b[0],b[1],F.get('g_flMetalness',0.)))
         return r
-    n=t.get('g_tNormal') or t.get('g_tNormalA') or t.get('g_tNormalRoughness')
+    if '2way' in s:return [(t['g_tNormal'+l],0,1,F.get('g_flMetalness'+l,0.)) for l in'AB' if t.get('g_tNormal'+l)]
+    n=t.get('g_tNormal') or t.get('g_tNormal1') or t.get('g_tNormalRoughness')
     b=V.get('g_vRoughnessAdjustBrightnessContrast',[0,1])
+    if 'foliage' in s or 'overlay' in s: # nestes, como nos environment, o brilho multiplica: ((v-.5)*contraste+.5)*brilho
+        l='1' if t.get('g_tNormal1') and not t.get('g_tNormal') else ''
+        b=[(F.get('g_fTextureRoughnessBrightness'+l,1.),),F.get('g_fTextureRoughnessContrast'+l,1.)]
+        if l:return [(n,b[0],b[1],(t['g_tHeight1'],3) if I.get('g_bMetalness1',1) and t.get('g_tHeight1') else 0.)]
     if s=='csgo_glass':mt=(t['g_tGlassDust'],3,*V.get('g_flTranslucencyRemap',[0.,1.])[:2])
     elif t.get('g_tMetalness'):mt=(t['g_tMetalness'],1)
     elif I.get('F_METALNESS_TEXTURE') and t.get('g_tColor'):mt=(t['g_tColor'],3)
@@ -59,7 +65,7 @@ TX={};IM=[]
 def camada(c):
     n,b,k,mt=c
     if c in TX:return TX[c]
-    x=cru(n);r=np.full((8,8),128,'u1') if x is None else x[...,2];r=np.clip(((r/255.-.5)+b)*k+.5,0,1);r=np.round(r*255).astype('u1')
+    x=cru(n);r=np.full((8,8),128,'u1') if x is None else x[...,2];r=np.clip(((r/255.-.5)*k+.5)*b[0] if isinstance(b,tuple) else ((r/255.-.5)+b)*k+.5,0,1);r=np.round(r*255).astype('u1')
     if isinstance(mt,tuple):
         y=cru(mt[0]);g=np.zeros((8,8),'u1') if y is None else y[...,mt[1]]
         if len(mt)>2:g=np.round(np.clip(mt[2]+(mt[3]-mt[2])*(g/255.),0,1)*255).astype('u1')
