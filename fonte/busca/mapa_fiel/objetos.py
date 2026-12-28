@@ -4,11 +4,11 @@ CL={'func_brush','func_breakable','func_door','func_door_rotating','prop_dynamic
 def lista(m):
     E=open(f'/root/g3d/m/{m}.ents').read();R=[];fora={}
     for x in re.split(r'\n\t*values = ',E)[1:]:
-        g=lambda k,d='':(lambda q:q[1].strip() if q else d)(re.search(r'\n\s*'+k+r' = (?:resource_name:|resource:)?"?\[?([^"\]\n]*)',x))
+        g=lambda k,d='':(lambda q:q[1].strip() if q else d)(re.search(r'(?i)\n\s*'+k+r' = (?:resource_name:|resource:)?"?\[?([^"\]\n]*)',x))
         c=g('classname');mo=g('model')
         if not mo or c not in CL:continue
         nm=(g('targetname')+' '+mo).lower();mot=None
-        if re.search('retake|wingman|deathmatch|cooperative|coop_|guardian|training|intro',nm):mot='modo'
+        if re.search('2v2|blocker|retake|wingman|deathmatch|cooperative|coop_|guardian|training|intro',nm):mot='modo'
         elif g('startdisabled').lower() in('true','1') or g('startenabled').lower()=='false' or g('starthidden').lower()=='true':mot='desligado'
         elif g('rendermode') in('kRenderNone','10') or g('renderamt','255') in('0','0.0'):mot='invisível'
         v=lambda k,d:[float(q) for q in (g(k) or d).split(',')[:3]]
