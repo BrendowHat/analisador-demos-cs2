@@ -58,7 +58,8 @@ for n,R,OB in fila():
         for k in(('TEXCOORD_2','TEXCOORD_1') if 'TEXCOORD_2' in A else ('TEXCOORD_1',)):
             if k in A:
                 q=acc(A[k])[u]
-                if q.min()>=-1e-3 and q.max()<=1.001 and np.ptp(q,0).max()>1e-6:L=q;break
+                # luz do mapa: passo de 1/65535 e teto de 0,875. Fora disso é coordenada comum, e a peça usa as sondas
+                if q.min()>=-1e-3 and q.max()<=.8752 and np.ptp(q,0).max()>1e-6 and np.abs(q.astype('f8')*65535-np.round(q.astype('f8')*65535)).max()<=.05:L=q;break
         B=acc(A['_TEXCOORD_4'])[u][:,:2] if '_TEXCOORD_4' in A else np.zeros((len(u),2));VA=acc(A['COLOR_0'])[u][:,3] if 'COLOR_0' in A and 'overlay' in sh else None
         c=mt.get('pbrMetallicRoughness',{});tint=np.array(c.get('baseColorFactor',[1,1,1,1]))[:3]*(1 if OB is None else np.where(OB['cor']<=.04045,OB['cor']/12.92,((OB['cor']+.055)/1.055)**2.4));L=L if OB is None else None;nome=v.get('Name',mt['name'])
         if nome not in mats:mats[nome]=(len(mats),mt,v)
