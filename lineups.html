@@ -387,7 +387,7 @@ TOM+CEU+SOMB+`in vec3 w,N;in vec2 U,Bm;centroid in vec2 L;in vec4 Tv;flat in uin
  vec3 nt(float k,vec2 u){if(k<-.5)return vec3(0.,0.,1.);vec2 q=texture(Nx,vec3(u,k)).rg*2.-1.;q*=step(.012,abs(q));return vec3(q,sqrt(max(0.,1.-dot(q,q))));}
  // ajuste de cor do material e tinta do modelo, com a conta do jogo: a tinta troca o tom e mantém o brilho
  vec3 aj(vec3 c,int i,int l){vec4 q=vec4(c,1.);return max(vec3(dot(q,texelFetch(Q,ivec2(l,i),0)),dot(q,texelFetch(Q,ivec2(l+1,i),0)),dot(q,texelFetch(Q,ivec2(l+2,i),0))),vec3(0.));}
- vec3 tinge(vec3 c,vec3 t,float z){float mk=Bm.y<0.?1.:Bm.y;if(z<.5)return c*mix(vec3(1.),t,mk);vec3 n=normalize(max(t,vec3(.001)));const vec3 W=vec3(.2125,.7154,.0721);float l=dot(c,W);return clamp(mix(c,n*min(l/dot(n,W),3.*l*max(t.r,max(t.g,t.b))),(z-1.)*mk*(1.-min(t.r,min(t.g,t.b)))),0.,1.);}
+ vec3 tinge(vec3 c,vec3 t,float z){float mk=Bm.y<-.5?1.:max(Bm.y,0.);/* a máscara zero chega da placa um fio abaixo de zero */if(z<.5)return c*mix(vec3(1.),t,mk);vec3 n=normalize(max(t,vec3(.001)));const vec3 W=vec3(.2125,.7154,.0721);float l=dot(c,W);return clamp(mix(c,n*min(l/dot(n,W),3.*l*max(t.r,max(t.g,t.b))),(z-1.)*mk*(1.-min(t.r,min(t.g,t.b)))),0.,1.);}
  uniform int db;vec3 Ld=vec3(0.);
  // ---------- reflexos do jogo. Com textura, T traz as imagens de reflexo do mapa (uma por volume, já borradas por nível de rugosidade, em octaedro) e Hh a rugosidade e o metal de cada material
  vec4 qv(int c,int l){return texelFetch(Q,ivec2(c,l),0);}
