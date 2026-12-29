@@ -10,7 +10,7 @@ A demo é lida no próprio navegador e não é enviada para nenhum servidor. As 
 
 Ancient, Anubis, Cache, Dust2, Inferno, Mirage, Nuke, Overpass, Train e Vertigo.
 
-O botão "Ver um exemplo pronto" abre `exemplo.bin`, a análise da Dust2 de FURIA x NAVI (final do PGL Major Singapore 2026), gerada da demo pública da HLTV.
+O botão "Não tenho demo, ver um exemplo" abre `exemplo.bin`, a análise da Dust2 de FURIA x NAVI (final do PGL Major Singapore 2026), gerada da demo pública da HLTV.
 
 ## Para alterar
 
@@ -44,6 +44,6 @@ Depois de mudar algo, rode `python3 monta.py` dentro de `fonte`.
 - A ideia de levar a smoke a este nível veio da [comparação feita por watti](https://x.com/n3c1k/status/2136805069714538502).
 - Radares, ícones, sons e Counter-Strike 2: propriedade da Valve. Este projeto não tem ligação com a Valve.
 
-Fontes embutidas: Anton e Saira Semi Condensed, sob a licença SIL Open Font License 1.1 (https://openfontlicense.org).
+Fonte embutida: [Figtree](https://github.com/erikdkennedy/figtree), sob a licença SIL Open Font License 1.1 (https://openfontlicense.org).
 
 Os mapas 2D de Ancient, Anubis, Cache, Dust2, Inferno, Mirage e Nuke são do [setpos.gg](https://github.com/setposgg/cs2-minimaps), com licença [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Mudança feita aqui: as letras A e B nos bombs.
