@@ -43,7 +43,7 @@ function luz3D(g,prog,flu){
    vec3 y=g*.01;y.z-=tt*.05;float f1=textureLod(W1,y*.1,0.).r;y.z-=tt*.03;float f2=textureLod(W2,y,0.).r,w=clamp((1.-f1)*.6+(1.-f2)*.28+.12,0.,1.);
    if(ab<1.){float b=clamp(ab,1e-4,.9999),lo=smoothstep(0.,.8,b),hi=smoothstep(.2,1.,b);e*=abs(lo-hi)<1e-4?b:clamp(smoothstep(lo,hi,length((x-.5)*vec3(1.,1.,1.2))),0.,1.);}
    vec4 l=textureLod(Lv,x,0.);float o=clamp(dot(normalize(x-.5),So)*.8+.2,0.,1.);vec3 z=(l.rgb*(1.-e)*.5+min(Sc,vec3(1.))*o*o*l.w)*w;{const vec3 lu=vec3(.2125,.7154,.0721);vec3 h=z*Co;z=mix(z,h*dot(z,lu)/dot(h+.001,lu),.5);}z*=mix(1.,ho,.6);
-   float A=smoothstep(0.,.2,clamp(mix(e-1.+w,e+w,e),0.,1.));k+=vec4(min(z*A,vec3(1.)),A)*(1.-k.a);if(k.a>.991){k.a=1.;break;}}
+   float A=smoothstep(0.,.2,clamp(mix(e-1.+w,e+w,e),0.,1.));k+=vec4(z*A*1.2,A)*(1.-k.a);if(k.a>.991){k.a=1.;break;}}
   c=vec4(k)*S.w;}`);
  const al={f:g.createFramebuffer(),c:g.createTexture(),W:0,H:0,m:0};
  return{cubo,carrega,solta:neutro,vz,get tem(){return!!G},get mat(){return H.mat},get sol(){return H.sol},
