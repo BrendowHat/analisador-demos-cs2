@@ -10,7 +10,7 @@ A demo é lida no próprio navegador e não é enviada para nenhum servidor. As 
 
 Ancient, Anubis, Cache, Dust2, Inferno, Mirage, Nuke, Overpass, Train e Vertigo.
 
-O botão "Ver um exemplo pronto" abre `exemplo.bin`, a análise da Dust2 de FURIA x NAVI (final do PGL Major Singapore 2026), gerada da demo pública da HLTV.
+O botão "Não tenho demo, ver um exemplo" abre `exemplo.bin`, a análise da Dust2 de FURIA x NAVI (final do PGL Major Singapore 2026), gerada da demo pública da HLTV.
 
 ## Para alterar
 
