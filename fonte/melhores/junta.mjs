@@ -1,0 +1,13 @@
+// junta as granadas de várias partidas: node junta.mjs de_mirage saida.json partida1.json partida2.json ...
+// Mesma granada = mesmo tipo e lado, saiu a até 60 u e caiu a até 80 u. Refaz cada uma no simulador, com a mira que o profissional usou.
+import fs from 'fs';import{abre}from'./sim.mjs';const[,,mapa,saida,...arqs]=process.argv,{W,sai}=await abre(mapa),TP={smoke:0,flash:1,fire:2,he:3},H=(a,b,k=2)=>Math.hypot(...Array.from({length:k},(_,i)=>a[i]-b[i]));
+const N=[];let rounds=0;const vit={T:0,CT:0};arqs.forEach((a,m)=>{const d=JSON.parse(fs.readFileSync(a));if(d.map!==mapa)return console.log('fora:',a,d.map);rounds+=d.rounds.length;for(const r of d.rounds)if(r.win)vit[r.win]++;
+ for(const n of d.nades){if(!n.ok||!(n.k in TP))continue;const r=d.rounds[n.r-1];N.push({...n,m,quem:m+':'+n.p,win:r.win===n.side?1:0})}});
+// refaz no simulador: parado (0), agachado (1), pulo (2), W+pulo (3), agachado com pulo (7)
+for(const n of N){if(n.sp>5){n.er=null;continue}let b=null;for(const t of n.air?[2,3,7]:n.duck?[1]:[0]){const k=W.caminho(...n.pos,TP[n.k],n.ang[1],n.ang[0],t,n.ts),c=sai(k*3),q=[c[k*3-3],c[k*3-2],c[k*3-1]],e=H(q,n.l);if(!b||e<b.e)b={e,t,q}}n.er=Math.round(b.e);n.t0=b.t}
+// grupos: começa pela granada com mais vizinhas
+const G=[],viz=N.map((a,i)=>N.reduce((L,b,j)=>{if(a.k===b.k&&a.side===b.side&&H(a.pos,b.pos,3)<60&&H(a.l,b.l,3)<80)L.push(j);return L},[])),us=new Set;
+for(const i of viz.map((_,i)=>i).sort((a,b)=>viz[b].length-viz[a].length)){if(us.has(i))continue;const L=viz[i].filter(j=>!us.has(j));L.forEach(j=>us.add(j));const Q=L.map(j=>N[j]),c=N[i],bons=Q.filter(n=>n.er!=null&&n.er<60).sort((a,b)=>a.er-b.er),md=f=>{const s=Q.map(f).sort((a,b)=>a-b);return s[s.length>>1]};
+ G.push({k:c.k,side:c.side,n:Q.length,partidas:new Set(Q.map(n=>n.m)).size,quem:[...new Set(Q.map(n=>n.quem))],win:Math.round(Q.reduce((s,n)=>s+n.win,0)/Q.length*100),t:Math.round(md(n=>n.t)),de:c.fr,para:c.to,pos:c.pos,l:c.l,cega:+(Q.reduce((s,n)=>s+(n.en?.length||0),0)/Q.length).toFixed(1),dmg:Math.round(Q.reduce((s,n)=>s+(n.dmg||0),0)/Q.length),parado:Q.filter(n=>n.sp<=5).length,conf:bons.length,melhor:bons[0]?{pos:bons[0].pos,ang:bons[0].ang,t:bons[0].t0,ts:bons[0].ts,er:bons[0].er,quem:bons[0].quem}:null})}
+G.sort((a,b)=>b.partidas-a.partidas||b.n-a.n);fs.writeFileSync(saida,JSON.stringify({mapa,partidas:arqs.length,rounds,vit,G}));console.log(arqs.length,'partidas',rounds,'rounds',N.length,'granadas',G.length,'grupos',vit);
+for(const g of G.filter(g=>g.side==='T').slice(0,+process.env.TOP||12))console.log(g.k,g.de,'>',g.para,`${g.n}x em ${g.partidas}`,`${g.win}%`,g.t+'s',g.pos.map(Math.round)+' > '+g.l,'conf',g.conf+'/'+g.parado,g.k==='flash'?'cega '+g.cega:g.dmg?'dano '+g.dmg:'')
