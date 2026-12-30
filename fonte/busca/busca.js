@@ -71,8 +71,10 @@ try{indexedDB.deleteDatabase('analisador-cs2-tex')}catch(e){}
 function painelV(t){$('vt').dataset.t=t||'';$('vn').innerHTML=[[0,'Leve'],[1,'Médio'],[2,'Alto']].map(([v,n])=>`<button data-o="${v}" aria-pressed="${OP.niv===v}">${n}</button>`).join('');$('vt').innerHTML=t||['O mapa com a luz do jogo, sem os objetos pequenos. Bom para celular e PC fraco.','Tudo que existe no mapa, com as cores e a luz do jogo, sem texturas.','Tudo, com as texturas do jogo.'][OP.niv]}
 // malha completa e texturas dos mapas ficam em outro repositório, por causa do limite de 1 GB do GitHub Pages
 const LONGE='https://brendowhat.github.io/analisador-demos-cs2-mapas/';
-const texBaixa=(m,c,dz=()=>true)=>baixa(`${LONGE}${m}.tex?v=2`,f=>{if(c===vC&&dz())painelV(`Baixando as texturas, ${Math.round(f*100)}%`)}).then(b=>b.arrayBuffer()).catch(e=>{console.error(e);return null});
-const texBoa=async(P,v,c)=>{const t=await P;if(!t||c!==vC||!v.serve(t))return false;painelV('Montando as texturas');return v.poeTex(t,()=>c===vC,()=>{G3.tex(OP.niv===2);G3.refaz();pede()})};
+// mapas que já têm as manchas das paredes (busca/<mapa>.man); sem o arquivo o mapa abre igual, só sem elas
+const MANCHAS={de_inferno:1};
+const texBaixa=(m,c,dz=()=>true)=>(mc=>baixa(`${LONGE}${m}.tex?v=2`,f=>{if(c===vC&&dz())painelV(`Baixando as texturas, ${Math.round(f*100)}%`)}).then(b=>b.arrayBuffer()).catch(e=>{console.error(e);return null}).then(async t=>[t,await mc]))(MANCHAS[m]?baixa(`busca/${m}.man?v=1`).then(b=>b.arrayBuffer()).catch(e=>{console.error(e);return null}):null);
+const texBoa=async(P,v,c)=>{const[t,mc]=await P;if(!t||c!==vC||!v.serve(t))return false;painelV('Montando as texturas');return v.poeTex(t,()=>c===vC,()=>{G3.tex(OP.niv===2);G3.refaz();pede()},mc)};
 const refBoa=async(m,v,c)=>{if(!v.texturas||v.reflexos)return;try{const r=await(await baixa(`busca/${m}.ref?v=1`,f=>{if(c===vC)painelV(`Baixando os reflexos, ${Math.round(f*100)}%`)})).arrayBuffer();if(c===vC)await v.poeRef(r,()=>c===vC)}catch(e){console.error(e)}};
 // o arquivo do mapa começa a baixar junto com a colisão quando a página já vai abrir em 3D; fiel() pega o que já veio
 let PV=null;const visBaixa=m=>{const o={m,tp:OP.niv?'vis':'lev',f:0,ve:null};o.p=abreGz(OP.niv?`${LONGE}${m}.vis?v=6`:`busca/${m}.lev?v=1`,f=>{o.f=f;o.ve?.(f)});o.p.catch(()=>{});return o};
