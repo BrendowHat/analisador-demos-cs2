@@ -245,12 +245,12 @@ function anima(ar,mv){const PC=pacote(ar),MV=pacote(mv),{H,o,b}=PC,PA=H.pais,NB=
   const t=1-c,a=[t*x*x+c,t*x*y-s*z,t*x*z+s*y,t*x*y+s*z,t*y*y+c,t*y*z-s*x,t*x*z-s*y,t*y*z+s*x,t*z*z+c];for(let k=0;k<3;k++){const u=M[o+k],v=M[o+3+k],w=M[o+6+k];M[o+k]=a[0]*u+a[1]*v+a[2]*w;M[o+3+k]=a[3]*u+a[4]*v+a[5]*w;M[o+6+k]=a[6]*u+a[7]*v+a[8]*w}};
  // gira o osso o e tudo abaixo dele em volta do lugar dele: tw em volta do eixo em pé e depois pit para baixo, no eixo do ombro direito para o esquerdo (ax, ay). G: os ossos que vão junto
  function vira(o,G,tw,pit,ax,ay){const c=[T[o*3],T[o*3+1],T[o*3+2]],ca=Math.cos(tw),sa=Math.sin(tw),cb=Math.cos(pit),sb=Math.sin(pit);for(const i of G){const k=i*3,s=i*9,x=T[k]-c[0],y=T[k+1]-c[1],z=T[k+2]-c[2],X=x*ca-y*sa,Y=x*sa+y*ca,d=ax*X+ay*Y;if(tw)gira(R,s,0,0,1,sa,ca);gira(R,s,ax,ay,0,sb,cb);T[k]=c[0]+X*cb+ay*z*sb+ax*d*(1-cb);T[k+1]=c[1]+Y*cb-ax*z*sb+ay*d*(1-cb);T[k+2]=c[2]+z*cb+(ax*Y-ay*X)*sb}}
- // a mira do boneco. O giro para os lados vai todo na coluna. Para cima e para baixo, medido no CS2 com um boneco parado de lado (0, 30, 60, 89 e -60 graus): as pernas ficam onde estão, a coluna faz só uma parte,
- // o pescoço e a cabeça mais um pouco, e o resto é a arma com os dois braços girando em volta dos ombros, até o cano ficar na direção da mira; olhando para baixo, a arma vem um pouco para junto do peito.
- // fogo: 1 com arma de fogo, 0 com faca ou granada, que não têm cano para apontar: aí a coluna faz um pouco mais e os braços acompanham só em parte
- function mira(tw,pit,fogo=1){if(Math.abs(tw)<.002&&Math.abs(pit)<.002)return;const ax=-Math.sin(tw),ay=Math.cos(tw),co=pit*(INCL.coluna+(1-fogo)*.12);for(const[o,f,G]of PE)vira(o,G,tw*f,co*f,ax,ay);if(Math.abs(pit)<.002)return;
-  vira(N.neck_0,CAB[0],0,pit*INCL.pescoco,ax,ay);vira(N.head_0,CAB[1],0,pit*INCL.cabeca,ax,ay);
-  const re=(pit-co)*(.35+.65*fogo),ju=INCL.junto*fogo*Math.max(0,Math.sin(pit)),cb=Math.cos(re),sb=Math.sin(re),A=pt3(BRA[0][0]),B=pt3(BRA[1][0]),C=A.map((q,j)=>(q+B[j])/2),onde=p=>{const x=p[0]-C[0],y=p[1]-C[1],z=p[2]-C[2],d=ax*x+ay*y;return[C[0]+x*cb+ay*z*sb+ax*d*(1-cb)-ay*ju,C[1]+y*cb-ax*z*sb+ay*d*(1-cb)+ax*ju,C[2]+z*cb+(ax*y-ay*x)*sb]},pv=MD[0],go=onde(pt3(pv));
+ // a mira do boneco. O giro para os lados vai todo na coluna. Para cima e para baixo, medido colocando este boneco por cima de prints do CS2, com a mesma câmera: as pernas ficam onde estão, a coluna faz só uma parte,
+ // o pescoço e a cabeça mais um pouco, e o resto é a arma com os dois braços girando em volta dos ombros, até o cano ficar na direção da mira. Com faca ou granada os braços quase só acompanham a coluna
+ // I: [coluna, pescoço, cabeça, braços] em graus e [para trás, para cima] em unidades, tirados da tabela INCL
+ function mira(tw,pit,I){if(Math.abs(tw)<.002&&Math.abs(pit)<.002)return;const ax=-Math.sin(tw),ay=Math.cos(tw),[co,pe,ca,re,ju,so]=I.map((v,i)=>i<4?v*r2:v);for(const[o,f,G]of PE)vira(o,G,tw*f,co*f,ax,ay);if(Math.abs(pit)<.002)return;
+  vira(N.neck_0,CAB[0],0,pe,ax,ay);vira(N.head_0,CAB[1],0,ca,ax,ay);
+  const cb=Math.cos(re),sb=Math.sin(re),A=pt3(BRA[0][0]),B=pt3(BRA[1][0]),C=A.map((q,j)=>(q+B[j])/2),onde=p=>{const x=p[0]-C[0],y=p[1]-C[1],z=p[2]-C[2],d=ax*x+ay*y;return[C[0]+x*cb+ay*z*sb+ax*d*(1-cb)-ay*ju,C[1]+y*cb-ax*z*sb+ay*d*(1-cb)+ax*ju,C[2]+z*cb+(ax*y-ay*x)*sb+so]},pv=MD[0],go=onde(pt3(pv));
   vira(pv,MD,0,re,ax,ay);let v=[0,1,2].map(j=>go[j]-T[pv*3+j]);
   BRA.forEach(([u,l,h,X,F],i)=>{const g=onde(pt3(h));vira(u,X,0,re,ax,ay);alcanca(u,l,g,F);if(i)v=v.map((q,j)=>q+T[h*3+j]-g[j]);
    // o giro de cada osso no de cima, que as torções do braço usam
@@ -322,7 +322,14 @@ function anima(ar,mv){const PC=pacote(ar),MV=pacote(mv),{H,o,b}=PC,PA=H.pais,NB=
   const dr=uni(v);let n=uni(cru([K[0]-H[0],K[1]-H[1],K[2]-H[2]],[A[0]-K[0],A[1]-K[1],A[2]-K[2]]));{const p=n[0]*dr[0]+n[1]*dr[1]+n[2]*dr[2];n=uni([n[0]-p*dr[0],n[1]-p*dr[1],n[2]-p*dr[2]])}const co=lim((l1*l1+d*d-l2*l2)/(2*l1*d),-1,1),K2=giraV(dr,n,-Math.sqrt(1-co*co),co).map((q,j)=>H[j]+q*l1);
   leva(b0,[K[0]-H[0],K[1]-H[1],K[2]-H[2]],[K2[0]-H[0],K2[1]-H[1],K2[2]-H[2]]);leva(b1,[A[0]-K[0],A[1]-K[1],A[2]-K[2]],[G[0]-K2[0],G[1]-K2[1],G[2]-K2[2]]);for(let j=0;j<3;j++){T[b1*3+j]=K2[j];const q=G[j]-A[j];for(const b of F)T[b*3+j]+=q}}
  const abaixo=n=>{const r=[n];for(let i=n+1;i<NB;i++)if(r.includes(PA[i]))r.push(i);return r},ix=n=>MV.H.nomes[n],FI=PES.map(B=>abaixo(B[2])),MD=abaixo(ix('wpnPivot')),ME=abaixo(ix('hand_L')),mR=ix('hand_R'),wR=ix('wpnHand_R'),mL=ix('hand_L'),wL=ix('wpnHand_L'),
-  PE=[[N.spine_0,.15],[N.spine_1,.25],[N.spine_2,.3],[N.spine_3,.3]].map(([o,f])=>[o,f,[...new Set([...abaixo(o),...MD])]]),CIMA=abaixo(N.spine_1).reduce((K,i)=>(K[i]=1,K),new Uint8Array(NB)),TRONCO=[N.pelvis,...abaixo(N.spine_0)],TRAS=18,CAB=[abaixo(N.neck_0),abaixo(N.head_0)],BRA=['L','R'].map(l=>{const b=['arm_upper_','arm_lower_','hand_'].map(n=>ix(n+l));return[...b,abaixo(b[0]).filter(i=>!MD.includes(i)),abaixo(b[2]).filter(i=>!MD.includes(i))]}),INCL={coluna:.2,pescoco:.1,cabeca:.3,junto:4.5};
+  // INCL: para cada inclinação da mira (graus, para baixo é positivo), quanto cada parte gira e quanto as mãos saem do lugar; entre duas linhas, em linha reta. Sem medida, só seguindo a tendência: 89 para baixo de fuzil, pistola, granada e agachado; 89 para cima de pistola e agachado; granada para cima
+  PE=[[N.spine_0,.15],[N.spine_1,.25],[N.spine_2,.3],[N.spine_3,.3]].map(([o,f])=>[o,f,[...new Set([...abaixo(o),...MD])]]),CIMA=abaixo(N.spine_1).reduce((K,i)=>(K[i]=1,K),new Uint8Array(NB)),TRONCO=[N.pelvis,...abaixo(N.spine_0)],TRAS=18,CAB=[abaixo(N.neck_0),abaixo(N.head_0)],BRA=['L','R'].map(l=>{const b=['arm_upper_','arm_lower_','hand_'].map(n=>ix(n+l));return[...b,abaixo(b[0]).filter(i=>!MD.includes(i)),abaixo(b[2]).filter(i=>!MD.includes(i))]}),INCL={rifle:[[-89,-16.7,-14,-25,-72.3,-5.8,-4.6],[-30,-5,-5,-7,-25,-.3,1.7],[0,0,0,0,0,0,0],[30,5.5,3,5,24.5,-.5,-2],[60,12,8,16,48,.8,-1.5],[89,17,10,25,72,1.5,-1.5]],
+  pistol:[[-89,-11,-15,-21,-78,-1,-1],[-60,-7,-12,-15.5,-53,-1,-1],[0,0,0,0,0,0,0],[60,10,0,13,50,-4.7,2.8],[89,17,3,20,72,-4.7,2.8]],
+  knife:[[-60,-4,-7,-21.5,-1,0,1],[0,0,0,0,0,0,0],[60,12.6,8,14,3,-2,.2],[89,18,13,16,2.6,-2,0]],
+  granada:[[-60,-4,-7,-21.5,-1,0,1],[0,0,0,0,0,0,0],[60,6.2,7,18.1,1.3,-1.2,1.1],[89,9.2,10.4,26,1.9,-1.2,1.1]],
+  agachado:[[-89,-20,-11,-19,-69,1,-5],[-60,-15.5,-9,-15,-44.5,2.5,-7],[0,0,0,0,0,0,0],[60,9.6,8,4,50.4,-4.4,-5.6],[89,14,11,8,75,-4.4,-5.6]]};
+ const incl=(L,g)=>{let i=0;while(i<L.length-2&&g>L[i+1][0])i++;const a=L[i],b=L[i+1],f=lim((g-a[0])/(b[0]-a[0]),0,1);return a.slice(1).map((v,j)=>v+(b[j+1]-v)*f)};
+ const postura=(W,ag,g)=>{const r=[0,0,0,0,0,0];let t=0;for(const n in W)t+=W[n];for(const n in W)if(W[n]>0){const a=incl(INCL[n],g),b=n==='rifle'&&ag>0?incl(INCL.agachado,g):a;for(let j=0;j<6;j++)r[j]+=(a[j]+(b[j]-a[j])*ag)*W[n]/t}return r};
  // a arma fica na mão direita e a esquerda volta para o cabo, como fazem os nós Snap Weapon e Aim CS; quando a mão está longe de propósito (recarga, granada), nada muda
  function segura(duas){const p=(a,b)=>{const v=[0,1,2].map(j=>T[a*3+j]-T[b*3+j]);return[v,lim((3.5-Math.hypot(v[0],v[1],v[2]))/1.5,0,1)]};let[v,k]=p(mR,wR);if(k>0)for(const b of MD)for(let j=0;j<3;j++)T[b*3+j]+=v[j]*k;if(!duas)return;[v,k]=p(wL,mL);if(k>0)alcanca(ix('arm_upper_L'),ix('arm_lower_L'),[0,1,2].map(j=>T[mL*3+j]+v[j]*k),ME)}
  function pisa(e,m,dt,solto){const y=e.r*r2,c=Math.cos(y),s=Math.sin(y);if(!e.pe)e.pe=[0,1].map(()=>({x:null,y:0,ox:0,oy:0,ax:0,ay:0,c:0}));
@@ -330,7 +337,9 @@ function anima(ar,mv){const PC=pacote(ar),MV=pacote(mv),{H,o,b}=PC,PA=H.pais,NB=
    else if(dt>0){const dx=x-o.x,dy=w-o.y,k=lim((3.6-z)/1.2,0,1)*lim(1-fr/25,0,1);if(Math.hypot(dx,dy)>30)o.ox=o.oy=o.ax=o.ay=0;else{o.vx=o.vx||0;o.vy=o.vy||0;const an=(o.vx||0)*dt*(1-k),bn=(o.vy||0)*dt*(1-k);o.ox+=an-dx*k;o.oy+=bn-dy*k;if(k>=.5){o.vx=-dx/dt;o.vy=-dy/dt}o.ax-=dx*k;o.ay-=dy*k;
      // no ar o pé já vai adiantado para metade do que escorregou no passo de antes, e o desvio fica pequeno dos dois lados
      if(k<.5){if(o.c>=.5){o.bx=-o.ax/2;o.by=-o.ay/2}o.ax=o.ay=0;const n=e.sp>25?1:0,O=26;for(let u=dt;u>0;u-=.008){const h=Math.min(u,.008);o.vx+=(O*O*((o.bx||0)*n-o.ox)-2*O*o.vx)*h;o.vy+=(O*O*((o.by||0)*n-o.oy)-2*O*o.vy)*h}}o.c=k;const l=Math.hypot(o.ox,o.oy),L=10;if(l>L){o.ox*=L/l;o.oy*=L/l}}}
-   o.x=x;o.y=w;if(Math.hypot(o.ox,o.oy)<.05)return;const A=pt3(B[2]);alcanca(B[0],B[1],[A[0]+o.ox*c+o.oy*s,A[1]+o.oy*c-o.ox*s,A[2]],FI[f])})}
+   // parado, o pé que ficou longe do lugar dele dá um passinho e volta para a postura do jogo
+   o.x=x;o.y=w;const q=e.E[e.E.length-1],t=q.k==='idle'&&!solto?q.t-.12:0;if(t>0&&dt>0){const u=Math.exp(-dt/.1);o.ox*=u;o.oy*=u}
+   const h=Math.hypot(o.ox,o.oy);if(h<.05)return;const A=pt3(B[2]);alcanca(B[0],B[1],[A[0]+o.ox*c+o.oy*s,A[1]+o.oy*c-o.ox*s,A[2]+Math.min(1.5,h*.25)*lim(t/.08,0,1)],FI[f])})}
  // e: estado que fica com o boneco; m: {p,yaw,pit,v:[x,y],vf: velocidade 0,06 s depois,ag:0..1,ar:no ar,h: altura do chão quando no ar,cego:0..1,morto:s ou -1,qd: clipe da queda,lado, k: arma, A: pacote dela, tr: s desde o último tiro, nt: tiros dados, ac: [gesto, s], perto: granada jogada de leve, do: [onde pegou o tiro, s], fg: s desde que o fogo pegou, df: s desarmando, gl: [golpe de faca, s]}
  // corpo solto: os 15 pedaços da física (g.f: lugar e giro no mundo) mandam nos ossos deles; os outros ficam como estavam na hora da morte, presos no osso de cima
  let DR=null;function solto(e,m){const{f,L}=m.rag,p=m.p;if(!DR){DR=new Int16Array(NB).fill(-1);FIS.c.forEach((c,i)=>DR[MV.H.nomes[c[0]]]=i)}
@@ -371,8 +380,9 @@ function anima(ar,mv){const PC=pacote(ar),MV=pacote(mv),{H,o,b}=PC,PA=H.pais,NB=
    if(e.ce>.01)S.camada([[X.flashed,0,1-ae],[X.flashed_crouch,0,ae]],e.ce,CEGO,N.pelvis,N.spine_0,N.wpnPivot)}
   // plantando ou desarmando, a pose é a do gesto e não segue a mira
   e.pl=lim(e.pl+(m.df!=null||m.ac&&m.ac[0]==='plant'?dt/.2:-dt/.2),0,1);
-  {const x=jt==='knife'?0:1;e.fo=e.fo==null||dt>.2?x:lim(x,e.fo-dt/.2,e.fo+dt/.2)}
-  S.emenda(e,'em',mt?'morto':m.k||jt,dt,mt?.16:.1);S.monta();if(A&&!mt)segura(jt!=='knife');pisa(e,m,dt,mt||m.ar);mira(mt?0:dif(m.yaw,e.r)*r2,mt?0:lim(m.pit||0,-89,89)*r2*(1-e.ce*.6)*(1-e.pl),e.fo);
+  // peso de cada tabela de mira: fuzil, pistola, faca ou granada; a troca de arma leva .2 s
+  {const W=e.jw||(e.jw={rifle:0,pistol:0,knife:0,granada:0}),q=jt==='knife'&&m.k&&!/^knife/.test(m.k)?'granada':jt,novo=!(W.rifle+W.pistol+W.knife+W.granada);for(const n in W)W[n]=novo||dt>.2?+(n===q):lim(+(n===q),W[n]-dt/.2,W[n]+dt/.2)}
+  S.emenda(e,'em',mt?'morto':m.k||jt,dt,mt?.16:.1);S.monta();if(A&&!mt)segura(jt!=='knife');pisa(e,m,dt,mt||m.ar);{const g=mt?0:lim(m.pit||0,-89,89)*(1-e.ce*.6)*(1-e.pl);mira(mt?0:dif(m.yaw,e.r)*r2,g*r2,postura(e.jw,ae,g))}
   const O=e.m||(e.m=new Float32Array(FXB*12));S.paleta(PL[m.lado]||PL.T,O);e.A=null;if(A&&!m.vazia&&!mt){S.pecas(N.wpn,A.H.juntas.length,pc,pt,O,ARMO*12,m.sem?A.H.juntas.indexOf(m.sem):-1);e.A=A}
   // pernas de quem está vendo pelos olhos do boneco: o mesmo corpo com o quadril mais para trás e os pés no lugar, como nos prints do CS2 olhando para o chão, e com tudo que fica da cintura para cima recolhido num ponto
   e.pes=!!m.pes&&!mt;if(e.pes){const V=e.pf||(e.pf=new Float32Array(FXB*12)),L=PL[m.lado]||PL.T,T0=T.slice(),R0=R.slice(),y=dif(m.yaw,e.r)*r2,dx=-Math.cos(y)*TRAS,dy=-Math.sin(y)*TRAS,men=(a,b)=>a.map((q,j)=>q-b[j]);
