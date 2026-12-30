@@ -135,7 +135,7 @@ function quadro3(q){const E=R3;if(!E||!E.r)return false;const dt=Math.min(.1,(q-
  if(E.play)SOM.anda(E.ant0,t,{vel:E.vel,eu:E.modo==='livre'||GN&&!OL?null:E.foco,ou:cam,tapa:p=>{const c=cam.p;return !!W.varrer(...c,...p.map((v,i)=>(v-c[i])*.97),1,1,VIS)}});else SOM.pausa();
  const cg={};for(const n of E.N)if(n.k==='flash'&&n.d<=t)for(const[j,d]of[...(n.en||[]),...(n.al||[])])cg[j]=Math.max(cg[j]||0,n.d+d-t);
  const ateQ=performance.now()+(E.play&&!sal?7:14);P.forEach((p,j)=>{const l=r.pl[j].side,m=mo[j];if(!p.vivo&&m==null)return;const eu=j===E.foco&&p.vivo&&(OL||!!GN&&t>=GN.t&&t<GN.t+.45);let an=null;
-  if(p.vivo)an=G3.anda&&G3.anda(E.S[j],{p:p.p,yaw:p.yaw,pit:p.pit,v:p.v,vf:amostra(E.L[j],t+.06).v,ag:p.ag,ar:p.ar,cego:cg[j]||0,morto:-1,lado:l,...H[j],...corpo3(j,t,p,H[j],E.S[j])},da);
+  if(p.vivo)an=G3.anda&&G3.anda(E.S[j],{p:p.p,yaw:p.yaw,pit:p.pit,v:p.v,vf:amostra(E.L[j],t+.06).v,ag:p.ag,ar:p.ar,cego:cg[j]||0,morto:-1,lado:l,pes:eu,...H[j],...corpo3(j,t,p,H[j],E.S[j])},da);
   else{const q=queda3(j,m),c=caida3(j,m);if(q){const f=poseQ(q,t-m,ateQ);p.c=[f[35],f[36],f[37]-9];an=G3.anda(E.S[j],{p:p.c,rag:{f,L:q.L},lado:l},da);if(q.a&&c&&t<c.ate){const f=poseQ(q.a,t-m,ateQ);poeArma(o,q.a.k,[f[0],f[1],f[2]],rotQ(f[3],f[4],f[5],f[6]),q.a.sk)}}}
   if(eu&&!an)return;o.corpos.push({m:'boneco',an,so:eu?1:0,p:p.c||p.p,yaw:p.yaw,lado:l,cor:COLR[l],sz:p.ag>.5?.75:1,br:p.vivo&&cg[j]>0?Math.min(.5,cg[j]/2.4):0,h:0});if(p.vivo)o.part.push([p.p[0],p.p[1],p.p[2]+.7,29,5,0,.1,p.ar?.25:.6])});
  // primeira pessoa: braços e arma de quem está sendo visto, menos com a luneta aberta
