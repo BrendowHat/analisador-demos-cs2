@@ -3,8 +3,8 @@ function pinturas(C){const wd=[...C.active_weapon_name.d],n0=wd.length,sk=wd.map
  return{wd,sk,pele:i=>{const q=C.active_weapon_name.c[i];if(q===4294967295)return-1;const p=I&&I[i];if(!(p>0&&p<1e5))return q;const s=Math.trunc(S&&S[i]||0),f=Math.max(0,Math.min(1,+(F&&F[i]||0).toFixed(5))),k=q+'|'+p+'|'+s+'|'+f;let n=M.get(k);if(n==null){M.set(k,n=wd.length);wd.push(wd[q]);sk.push([p,s,f]);base.push(q)}return n},
   // a pintura às vezes chega um instante depois da arma: o pedaço sem ela pega a do mesmo trecho
   firma:w=>{for(let a=0;a<w.length;){let b=a+1,c=w[a]>=n0?w[a]:-1;while(b<w.length&&w[b]>=0&&w[a]>=0&&base[w[b]]===base[w[a]]){if(c<0&&w[b]>=n0)c=w[b];b++}if(c>=0)for(let i=a;i<b;i++)if(w[i]>=n0)c=w[i];else w[i]=c;a=b}return w}}}
-// luvas de cada jogador: [modelo, pintura, semente, desgaste] ou 0
-function luvasDe(D,R,ids){const L=ids.map(()=>0);try{const B=D.ticks(['glove_item_idx','glove_paint_id','glove_paint_seed','glove_paint_float'],Int32Array.from([...new Set(R.filter((r,i)=>i%4===0||i===R.length-1).map(r=>r.s+320))].filter(t=>t>0).sort((a,b)=>a-b))),s=B.steamid;if(!B.glove_paint_id)return L;for(let i=0;i<B.tick.length;i++){const j=s.c[i]===4294967295?-1:ids.indexOf(s.d[s.c[i]]),p=B.glove_paint_id[i];if(j>=0&&!L[j]&&p>0&&B.glove_item_idx[i]>0)L[j]=[B.glove_item_idx[i],p,Math.trunc(B.glove_paint_seed[i]||0),+(B.glove_paint_float[i]||0).toFixed(5)]}}catch(e){}return L}
+// luvas de cada jogador: [modelo, pintura, semente, desgaste] ou 0. E o código de mira de cada um: [[round em que passou a usar, código], ...]
+function luvasDe(D,R,ids){const L=ids.map(()=>0),M=ids.map(()=>[]);try{const T=R.map(r=>Math.max(1,r.s+320)),B=D.ticks(['crosshair_code','glove_item_idx','glove_paint_id','glove_paint_seed','glove_paint_float'],Int32Array.from([...new Set(T)].sort((a,b)=>a-b))),s=B.steamid,K=B.crosshair_code,G=B.glove_paint_id;for(let i=0;i<B.tick.length;i++){const j=s.c[i]===4294967295?-1:ids.indexOf(s.d[s.c[i]]),p=G?G[i]:0;if(j>=0&&K){const c=K.d[K.c[i]],m=M[j];if(c&&(!m.length||m[m.length-1][1]!==c))m.push([m.length?T.indexOf(B.tick[i]):0,c])}if(j>=0&&!L[j]&&p>0&&B.glove_item_idx[i]>0)L[j]=[B.glove_item_idx[i],p,Math.trunc(B.glove_paint_seed[i]||0),+(B.glove_paint_float[i]||0).toFixed(5)]}}catch(e){}return[L,M]}
 // Lê a demo e devolve a partida pronta para o site. Roda num Web Worker.
 function analisar(D, avisa, mapas){
  const TR=64,STEP=16,O=m=>m instanceof Map?Object.fromEntries(m):m;
@@ -40,7 +40,7 @@ function analisar(D, avisa, mapas){
  let teams=[nome(0)||'Time 1',nome(1)||'Time 2'];if(teams[0]===teams[1])teams=['Time 1','Time 2'];
  const ids=[...P.keys()].sort((a,b)=>P.get(a).t-P.get(b).t||P.get(a).name.localeCompare(P.get(b).name)),ix=Object.fromEntries(ids.map((s,i)=>[s,i])),side=(r,j)=>(P.get(ids[j]).t===0)!==swap[r.n-1]?'T':'CT';
  // a mesma arma com pinturas diferentes vira nomes repetidos na lista; sk guarda a pintura de cada um: [pintura, semente, desgaste]
- const{wd,sk,pele,firma}=pinturas(C),luvas=luvasDe(D,R,ids),rle=a=>{const o=[];a.forEach((v,i)=>{if(!o.length||o[o.length-1][1]!==v)o.push([i,v])});return o};
+ const{wd,sk,pele,firma}=pinturas(C),[luvas,miras]=luvasDe(D,R,ids),rle=a=>{const o=[];a.forEach((v,i)=>{if(!o.length||o[o.length-1][1]!==v)o.push([i,v])});return o};
  for(const r of R){r.team={T:swap[r.n-1]?1:0,CT:swap[r.n-1]?0:1};r.eq={T:0,CT:0};r.pl=[];r.kills=[];r.shots=[];r.fc=[];r.hu=[];r.df=[];
   ids.forEach((s,j)=>{const x=[],y=[],a=[],h=[],w=[],z=[];let l=null;for(let t=r.s;t<=r.x;t+=STEP){const i=at(t,s)??l;if(i==null){x.push(0);y.push(0);a.push(0);h.push(0);w.push(-1);z.push(0);continue}const ok=at(t,s)!=null;l=i;x.push(Math.round(C.X[i]));y.push(Math.round(C.Y[i]));a.push(Math.round(C.yaw[i]));h.push(ok?C.health[i]||0:0);w.push(pele(i));z.push(zlim!=null&&C.Z[i]<zlim?1:0)}
    const i0=at(r.s,s);if(i0!=null)r.eq[side(r,j)]+=C.current_equip_value[i0]||0;const p={side:side(r,j),x,y,a,h:rle(h),w:rle(firma(w))};if(zlim!=null)p.z=rle(z);r.pl.push(p)})}
@@ -98,7 +98,7 @@ function analisar(D, avisa, mapas){
  {const S3=4,nt=[];for(const r of R)for(let t=r.s;t<=r.x;t+=S3)if(t>0)nt.push(t);const B=D.ticks(['X','Y','Z','yaw','pitch','duck_amount','is_airborne','health'],Int32Array.from(nt)),bs=B.steamid,cd={};bs.d.forEach((s,i)=>cd[s]=i);const rw=new Map;for(let i=0;i<B.tick.length;i++)if(bs.c[i]!==4294967295)rw.set(B.tick[i]*256+bs.c[i],i);
   const w16=v=>(v+32768&65535)-32768;for(const r of R){const q=Math.floor((r.x-r.s)/S3)+1;r.m3=ids.map(s=>{const o=new Int16Array(q*6),A=[0,0,0,0,0,0];let i=null;for(let k=0;k<q;k++){const z=rw.get((r.s+k*S3)*256+cd[s]),ok=z!=null;if(ok)i=z;const v=i==null?[0,0,0,0,0,0]:[B.X[i]*2,B.Y[i]*2,B.Z[i]*2,B.yaw[i]*100,B.pitch[i]*100,Math.round((B.duck_amount[i]||0)*100)+(B.is_airborne[i]?128:0)+(ok&&B.health[i]>0?256:0)].map(Math.round);for(let c=0;c<6;c++){o[c*q+k]=w16(v[c]-A[c]);A[c]=v[c]}}return o})}}
  for(const r of R){delete r.s0}
- return{v:2,kits:KD,map,step:STEP/TR,teams,players:ids.map((s,i)=>({n:P.get(s).name,t:P.get(s).t,dmg:dmg[i]})),weapons:wd,...(sk.some(x=>x)?{sk}:{}),...(luvas.some(x=>x)?{luvas}:{}),rounds:R,nades:N}
+ return{v:2,kits:KD,map,step:STEP/TR,teams,players:ids.map((s,i)=>({n:P.get(s).name,t:P.get(s).t,dmg:dmg[i]})),weapons:wd,...(sk.some(x=>x)?{sk}:{}),...(luvas.some(x=>x)?{luvas}:{}),...(miras.some(x=>x.length)?{miras}:{}),rounds:R,nades:N}
 }
 // registro de cubos da smoke. Quadros de 7 ticks: índice e tamanho (u16), um byte de estado, um de partes (1: pontos de saída de 8 bytes; 2: blocos de 4x4x4, índice u16 e 64 bits de parede, tudo em ordem de Morton).
 // Guarda só o que forma a nuvem (até 280 ticks): quantos pontos, x y z de cada um, e por bloco o índice, o quadro e os 64 bits
