@@ -304,9 +304,19 @@ function telaP(f){const e=$('pas'),v=f&&f.n!=='voo'&&f.n!=='sai';e.hidden=!v;if(
 const pausaP=()=>{par.pz=!par.pz;dicas();pede()};
 function assiste(){const r=RS[sel];if(!r||!TN)return aviso('Escolha um lineup primeiro.');const ret=par?par.ret:{p:[...P3.p],yaw:P3.yaw,pit:P3.pit,voa:P3.voa};limpaR();TN.fim=null;TN.vs=[];TN.sms=[];TN.hs=[];P3.p=[...r.de.p];P3.v=[0,0,0];P3.voa=false;P3.ag=AGA(r.t);P3.yaw=r.yaw;P3.pit=r.pit;par={r,k,ret,T:0,pz:false,...roteiroP(r)};UG={r:null,m:MAPA,sp:null,de:r.de,pts:r.pts,k,trava:PU(r.t),ar:PU(r.t),ab:AGA(r.t),f:r.f,yaw:r.yaw,pit:r.pit,pe:[...r.de.p],vel:r.fim?r.vc:r.t===3?100:0,tarde:0};hud();t3=performance.now();$('rz').hidden=true;$('toast').classList.remove('on');c3.focus({preventScroll:true});dicas();pede()}
 function fimPar(){const v=par&&par.ret;par=null;telaP(null);if(v)Object.assign(P3,{p:[...v.p],yaw:v.yaw,pit:v.pit,voa:v.voa,ag:false,ch:!v.voa,v:[0,0,0]});t3=performance.now();dicas();pede()}
-// caixa do jogador contra as paredes: desliza e sobe degrau de 18
-function move(d){const h=36-9*(TN?TN.ag:0),q=(p,v)=>W.varrer(p[0],p[1],p[2]+h+.5,...v,16,h-.5,PSOL)?[...sai(4)]:null;let p=P3.p;const desl=(p,v)=>{v=[...v];for(let i=0;i<3;i++){if(Math.hypot(v[0],v[1])<.01)break;const a=q(p,[v[0],v[1],0]);if(!a){p=[p[0]+v[0],p[1]+v[1],p[2]];break}const f=Math.max(0,a[0]-.04/Math.max(.1,Math.hypot(v[0],v[1])));p=[p[0]+v[0]*f,p[1]+v[1]*f,p[2]];const s=v[0]*a[1]+v[1]*a[2],n=a[1]*a[1]+a[2]*a[2];v=n>.01?[(v[0]-a[1]*s/n)*(1-f),(v[1]-a[2]*s/n)*(1-f),0]:[0,0,0]}return p};
- const a=desl(p,d);let b=null;if(P3.ch&&Math.hypot(a[0]-p[0]-d[0],a[1]-p[1]-d[1])>.05){const u=q(p,[0,0,18]),s=u?Math.max(0,u[0]*18-.05):18,c=desl([p[0],p[1],p[2]+s],d),f=q(c,[0,0,-s-1]);if(f&&f[3]>.7&&Math.hypot(c[0]-p[0],c[1]-p[1])>Math.hypot(a[0]-p[0],a[1]-p[1])+.02)b=[c[0],c[1],c[2]-(s+1)*f[0]+.04]}p=b||a;const vz=d[2],f=q(p,[0,0,vz-(P3.ch&&vz<=0?18:0)]);if(f&&vz<=0&&f[3]>.7){p=[p[0],p[1],p[2]+(vz-(P3.ch?18:0))*f[0]+.04];P3.ch=true;P3.v[2]=0}else if(f){p=[p[0],p[1],p[2]+vz*Math.max(0,f[0]-.02)];if(vz>0)P3.v[2]=0;P3.ch=false}else{p=[p[0],p[1],p[2]+vz];P3.ch=false}P3.p=p}
+// caixa do jogador contra o mapa: até onde vai e a direção da superfície. Para a FOLG dela, para nunca começar o passo seguinte já encostado
+const FOLG=.03,caixa=(p,v)=>{const h=36-9*(TN?TN.ag:0);if(!W.varrer(p[0],p[1],p[2]+h,...v,16,h,PSOL))return null;const[f,x,y,z]=sai(4),d=-(v[0]*x+v[1]*y+v[2]*z);return{f:Math.max(0,f-(d>1e-6?FOLG/d:1)),n:[x,y,z]}},anda3=(p,v,f=1)=>[p[0]+v[0]*f,p[1]+v[1]*f,p[2]+v[2]*f];
+// no chão: desliza nas paredes, sobe degrau de 18 e acompanha a descida
+function move(d){const desl=(p,v)=>{v=[v[0],v[1],0];for(let i=0;i<3;i++){if(Math.hypot(v[0],v[1])<.01)break;const a=caixa(p,v);if(!a){p=anda3(p,v);break}p=anda3(p,v,a.f);const[x,y]=a.n,s=v[0]*x+v[1]*y,n=x*x+y*y;v=n>.01?[(v[0]-x*s/n)*(1-a.f),(v[1]-y*s/n)*(1-a.f),0]:[0,0,0]}return p},anda=q=>Math.hypot(q[0]-P3.p[0],q[1]-P3.p[1]);
+ const p=P3.p;let a=desl(p,d);if(Math.hypot(a[0]-p[0]-d[0],a[1]-p[1]-d[1])>.01){const u=caixa(p,[0,0,18]),s=u?18*u.f:18,c=desl([p[0],p[1],p[2]+s],d),f=caixa(c,[0,0,-s-1]);if(f&&f.n[2]>.7&&anda(c)>anda(a)+.001)a=anda3(c,[0,0,-s-1],f.f)}
+ // o ponto de partida pode vir um tico enterrado numa rampa ou degrau: procura o chão de um pouco mais alto antes de deixar cair
+ let ok=false;for(const u of[0,1,3,8]){const b=[a[0],a[1],a[2]+u],f=caixa(b,[0,0,-18-u]);if(f&&f.n[2]>.7){a=anda3(b,[0,0,-18-u],f.f);ok=true;break}}P3.ch=ok;P3.p=a}
+// no ar, com as regras do jogo: a caixa anda com a velocidade inteira e, ao bater, só perde a parte que entra na superfície. Numa rampa ela sobe junto em vez de travar.
+// Encosta no chão quem tem piso a 2 unidades e não sobe mais rápido que 140, mesmo ainda subindo do pulo, sem perder o embalo
+function voaP(v){let p=P3.p,t=TQ,o=[...v];const ini=[...v],N=[],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],tira=(v,n)=>{const s=dot(v,n);return[v[0]-n[0]*s,v[1]-n[1]*s,v[2]-n[2]*s]};let w=[...v];
+ for(let i=0;i<4&&dot(w,w)>1e-4;i++){const d=w.map(c=>c*t),a=caixa(p,d);if(!a){p=anda3(p,d);break}p=anda3(p,d,a.f);if(a.n[2]>.7&&w[2]<=140){v[0]=w[0];v[1]=w[1];v[2]=0;P3.ch=true;P3.p=p;return}if(a.f>0){o=[...w];N.length=0}t*=1-a.f;N.push(a.n);let q=null;for(const n of N){const c=tira(o,n);if(N.every(m=>m===n||dot(c,m)>=-1e-6)){q=c;break}}
+  if(!q&&N.length===2){const[a,b]=N,c=[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],l=Math.hypot(...c)||1,s=dot(w,c)/l/l;q=c.map(x=>x*s)}w=q&&dot(q,ini)>0?q:[0,0,0]}
+ v[0]=w[0];v[1]=w[1];v[2]=w[2];if(v[2]<=140){const f=caixa(p,[0,0,-2]);if(f&&f.n[2]>.7)P3.ch=true}P3.p=p}
 function passo3D(q){if(R3)return quadro3(q);if(GX)return quadroG(q);if(!G3||!W||!$('carga').hidden||!TN)return false;return par?quadroP(q):quadroT(q)}
 // chão para onde você está olhando
 function miraChao(cam){const h=raio(cam.p,cam.yaw,cam.pit);if(!h)return null;const z=h.p[2];if(h.n[2]>.6)return h.p;return W.varrer(h.p[0]+h.n[0]*18,h.p[1]+h.n[1]*18,z+h.n[2]*18,0,0,-900,2,2,PSOL)?[h.p[0]+h.n[0]*18,h.p[1]+h.n[1]*18,z-900*sai(1)[0]-2]:null}
@@ -361,15 +371,17 @@ function voaT(T,y){const a=P3.pit*rad,f=(tec3.has('KeyW')?1:0)-(tec3.has('KeyS')
 // medido passo a passo em demos de campeonato: apertar ou soltar tira 2 da rapidez (8, volta 3 por segundo), descer leva 0,2 s e levantar 0,17 s.
 // A velocidade máxima cai junto com a altura, mas quem está saindo do agachado só ganha embalo depois de ficar em pé
 function passoAg(T,ab){if(ab!==!!T.abA){T.abA=ab;T.rag=Math.max(0,(T.rag??8)-2)}else T.rag=Math.min(8,(T.rag??8)+3*TQ);const r=P3.ch?ab?.8*T.rag*TQ:Math.max(1.5,T.rag)*TQ:.12;agachaT(T,Math.max(-r,Math.min(r,(ab?1:0)-T.ag)))}
-function agachaT(T,d){if(!d)return;const p=P3.p,h=36-9*T.ag,q=dz=>W.varrer(p[0],p[1],p[2]+h+.5,0,0,dz,16,h-.5,PSOL);if(d<0){const a=!P3.ch&&!q(9*d);if(q((a?-9:-18)*d))return;if(a)P3.p=[p[0],p[1],p[2]+9*d]}else if(!P3.ch)P3.p=[p[0],p[1],p[2]+9*d];T.ag+=d}
+function agachaT(T,d){if(!d)return;const p=P3.p,h=36-9*T.ag,q=dz=>W.varrer(p[0],p[1],p[2]+h,0,0,dz,16,h,PSOL);if(d<0){const a=!P3.ch&&!q(9*d);if(q((a?-9:-18)*d))return;if(a)P3.p=[p[0],p[1],p[2]+9*d]}else if(!P3.ch)P3.p=[p[0],p[1],p[2]+9*d];T.ag+=d}
 // um passo do jogo
 function passoT(){const T=TN,v=T.v,y=P3.yaw*rad;T.t++;if(REC)gravaP();T.ant=[...P3.p];{const a=P3.ch&&!P3.voa?W.desce(...P3.p):0;T.bx+=(a-T.bx)*.3;if(Math.abs(a-T.bx)<.02)T.bx=a}if(P3.voa){voaT(T,y);return}const f=(tec3.has('KeyW')?1:0)-(tec3.has('KeyS')?1:0),l=(tec3.has('KeyD')?1:0)-(tec3.has('KeyA')?1:0),n=Math.hypot(f,l),ab=tec3.has('KeyC')||tec3.has('ControlLeft');const ag0=T.ag;passoAg(T,ab);
- const V0=EU.vel(),dv=tec3.has('ShiftLeft'),fo=P3.ch?(1-T.st/100)**2:1,mx=V0*(ab||ag0>0?Math.min(1-.66*ag0,dv?.52:1):dv?.52:1)*fo,w=n?[(f*Math.cos(y)+l*Math.sin(y))/n,(f*Math.sin(y)-l*Math.cos(y))/n]:[0,0];
+ const V0=EU.vel(),dv=tec3.has('ShiftLeft'),fo=(1-T.st/100)**2,mx=V0*(ab||ag0>0?Math.min(1-.66*ag0,dv?.52:1):dv?.52:1)*fo,w=n?[(f*Math.cos(y)+l*Math.sin(y))/n,(f*Math.sin(y)-l*Math.cos(y))/n]:[0,0];
  T.st=Math.max(0,T.st-60*TQ);if(T.quer&&P3.ch){T.pulo=T.t;T.chaoZ=P3.p[2];T.saiu=[...P3.p];v[2]=301.993*(1-T.st/100);T.st=Math.min(80,T.st+24.16);const s=Math.hypot(v[0],v[1])/(V0*1.1);if(s>1){v[0]/=s;v[1]/=s}P3.ch=false}T.quer=false;
  if(P3.ch){const s=Math.hypot(v[0],v[1]);if(s>0){const q=Math.max(0,s-Math.max(80,s)*5.2*TQ)/s;v[0]*=q;v[1]*=q}v[2]=0}else v[2]-=400*TQ;
  if(n){const c=v[0]*w[0]+v[1]*w[1],falta=(P3.ch?mx:Math.min(30,mx))-c;if(falta>0){const a=Math.min(falta,P3.ch?5.5*TQ*(ab||ag0>0?85:EU.arma()?dv?130:V0:245):12*mx*TQ);v[0]+=w[0]*a;v[1]+=w[1]*a}}
- const p=P3.p,no=P3.ch;P3.v[2]=v[2];move([v[0]*TQ,v[1]*TQ,no?-.01:v[2]*TQ]);const r=Math.hypot(P3.p[0]-p[0],P3.p[1]-p[1])*64,s=Math.hypot(v[0],v[1]);if(s>1&&r<s-.5){v[0]=(P3.p[0]-p[0])*64;v[1]=(P3.p[1]-p[1])*64}
- const vz=v[2];if(P3.ch&&!no&&vz<-60)T.st=Math.min(80,T.st-vz*.05);if(P3.ch)v[2]=0;else{if(P3.v[2]===0&&v[2]>0)v[2]=0;v[2]-=400*TQ}P3.v[2]=0;if(P3.p[2]<MP.zf[0]-600){P3.p=[...LUG[MAPA].nasc[0]];P3.p[2]+=4;v[0]=v[1]=v[2]=0}
+ // quem acaba de cair fica preso ao máximo do cansaço da queda: quanto mais alto, mais devagar sai
+ if(P3.ch&&fo<1){const s=Math.hypot(v[0],v[1]),m=V0*fo;if(s>m){v[0]*=m/s;v[1]*=m/s}}
+ const p=P3.p,no=P3.ch,vz=v[2];if(no){move([v[0]*TQ,v[1]*TQ]);const r=Math.hypot(P3.p[0]-p[0],P3.p[1]-p[1])*64,s=Math.hypot(v[0],v[1]);if(s>1&&r<s-.5){v[0]=(P3.p[0]-p[0])*64;v[1]=(P3.p[1]-p[1])*64}}else voaP(v);
+ if(P3.ch&&!no&&vz<-60)T.st=Math.min(80,T.st-vz*.05);if(P3.ch)v[2]=0;else v[2]-=400*TQ;P3.v[2]=0;if(P3.p[2]<MP.zf[0]-600){P3.p=[...LUG[MAPA].nasc[0]];P3.p[2]+=4;v[0]=v[1]=v[2]=0}
  EU.passo(T,no,vz);
  // botão solto: espera os 7 passos; se o pulo veio logo depois de soltar, espera mais um pouco, como no jogo
  if(T.solta>0){const dep=T.pulo>T.solta&&T.pulo<=T.solta+7;if(T.t>=T.solta+(dep?13:7))jogaT(dep||T.pulo<=T.solta&&T.solta-T.pulo<=10&&!P3.ch)}}
