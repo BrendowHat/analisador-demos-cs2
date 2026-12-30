@@ -66,7 +66,7 @@ const EU=(()=>{
  // em que boneco a reta bate antes da parede: [índice, distância, cabeça, altura de 0 a 1]
  function acerta(o,d,mx,g=0){let R=null;const agora=performance.now();BN().forEach((b,i)=>{if(mortoB(b,agora))return;const h=altB(b),c=[b.p[0],b.p[1],b.p[2]+h-7.5],v=c.map((x,j)=>x-o[j]),t=v[0]*d[0]+v[1]*d[1]+v[2]*d[2],e=v[0]**2+v[1]**2+v[2]**2-t*t,rc=5.6+g;let n=1e9,ca=false;if(t>0&&e<rc*rc){n=t-Math.sqrt(rc*rc-e);ca=true}const r=10+g,A=d[0]**2+d[1]**2,x=o[0]-b.p[0],y=o[1]-b.p[1],B=x*d[0]+y*d[1],C=x*x+y*y-r*r,D=B*B-A*C;if(D>0&&A>1e-6){const u=Math.max(0,(-B-Math.sqrt(D))/A),z=o[2]+d[2]*u-b.p[2];if((-B+Math.sqrt(D))/A>0&&z>0&&z<h-11&&u<n){n=u;ca=false}}if(n<mx&&(!R||n<R[1]))R=[i,n,ca,(o[2]+d[2]*n-b.p[2])/h]});return R}
  function fere(b,dano,ca,o,w,fd,fp){const agora=performance.now(),r=RB.get(b),q=r&&r.k==='tiro'&&agora-r.t0<6000&&r.d<100?r.d:0,y=difA(Math.atan2(o[1]-b.p[1],o[0]-b.p[0])/rad,b.yaw);RB.set(b,{k:'tiro',t0:agora,d:q+dano,u:dano,ca,w,fd,fp,o:(ca?'head':'chest')+(Math.abs(y)<=45?'':Math.abs(y)>=135?'_rear':y>0?'_left':'_right')})}
- function imprec(T,E,a,m){const I=a.i[Math.min(m,a.i.length-1)],v=Math.hypot(T.v[0],T.v[1]),mx=vel();let i=T.ag>.5&&P3.ch?I[2]:I[1];const f=Math.max(0,Math.min(1,(v/mx-.34)/.61));if(f>0)i+=I[3]*(tec3.has('ShiftLeft')?f:Math.pow(f,.25));if(!P3.ch){const q=Math.sqrt(Math.abs(T.v[2])),j=Math.sqrt(301.993);i+=I[4]*Math.max(0,Math.min(2,(q-j*.25)/(j*.75)))}return[I[0],i+E.fi]}
+ function imprec(T,E,a,m){const I=a.i[Math.min(m,a.i.length-1)],v=Math.hypot(T.v[0],T.v[1]),mx=vel();let i=T.fd&&P3.ch?I[2]:I[1];const f=Math.max(0,Math.min(1,(v/mx-.34)/.61));if(f>0)i+=I[3]*(tec3.has('ShiftLeft')?f:Math.pow(f,.25));if(!P3.ch){const q=Math.sqrt(Math.abs(T.v[2])),j=Math.sqrt(301.993);i+=I[4]*Math.max(0,Math.min(2,(q-j*.25)/(j*.75)))}return[I[0],i+E.fi]}
  // tranco da câmera: cada tiro joga a vista na hora 5,5% do chute e ela volta sozinha, 18 vezes por segundo (medido em demo). Não muda para onde a bala vai
  const treme=(E,t)=>{const w=Math.exp(-18*Math.max(0,t-E.vt)/64);return w<1e-4?[0,0]:[E.vp[0]*w,E.vp[1]*w]};
  function atira(T,E,q,a){const m=modo(E,q,a),o=olho(),y=P3.yaw+E.pu[1]*2,p=P3.pit+E.pu[0]*2,[F,R,U]=dirDe(y,p),[sp,im]=imprec(T,E,a,m),t1=Math.random()*6.283,r1=Math.random()*im,al=q==='taser'?190:8192,D=new Map,s=semS[q];E.tiros=E.tiros.filter(z=>T.t-z.t<125);
@@ -102,7 +102,7 @@ const EU=(()=>{
  function passo(T,ch,vz){const E=est();if(P3.voa){if(sl!==4){sl=4;hud();dicas()}E.gat=0}if(E.pend&&T.solta<0){const n=E.pend;E.pend=0;troca(n)}if(E.k!==naMao())entra(T,E);if(!preso()&&!TESTE)E.gat=E.fz=0;if(!P3.voa)olhaP(T,E);const q=E.k,a=TABA[q];
   // o coice volta sozinho
   {[E.pu,E.pv]=decai(E.pu,E.pv,TK);if(Math.hypot(...E.pu)<.003&&Math.hypot(...E.pv)<.05)E.pu=[0,0]}
-  E.km=Math.max(0,(E.km||0)-42*TK);if(a){E.fi*=Math.exp(-TK*Math.LN10/(T.ag>.5?a.rt[1]:a.rt[0]));if(T.t-E.ult>a.c[0]*64*1.1)E.ix*=Math.exp(-TK*Math.LN10/(T.ag>.5?a.rt[1]:a.rt[0]));if(E.ix<.5)E.ix=0;if(E.uz&&T.t>=E.uz)E.uz=0;
+  E.km=Math.max(0,(E.km||0)-42*TK);if(a){E.fi*=Math.exp(-TK*Math.LN10/(T.fd?a.rt[1]:a.rt[0]));if(T.t-E.ult>a.c[0]*64*1.1)E.ix*=Math.exp(-TK*Math.LN10/(T.fd?a.rt[1]:a.rt[0]));if(E.ix<.5)E.ix=0;if(E.uz&&T.t>=E.uz)E.uz=0;
    const R=E.rec;if(R){if(R.l){const s=(T.t-R.t)/64,j=Math.max(0,Math.min(R.f,Math.floor((s-R.l[0])/R.b)));if(j>R.ja){mun[q]=Math.min(a.n,pente(q)+j-R.ja);R.ja=j;conta()}if(s>=R.l[0]+R.f*R.b+(R.d-R.l[1])*.8)E.rec=null}else{if(!R.ok&&T.t-R.t>=a.re*64*.72){R.ok=1;mun[q]=a.n;conta()}if(T.t>=R.fim)E.rec=null}}
    if(E.si&&T.t>=E.si.fim){semS[q]=E.si.n==='tira';E.si=null}
    const m=modo(E,q,a),pode=T.t>=E.prox&&!E.rec&&!E.si;
@@ -114,7 +114,7 @@ const EU=(()=>{
    if(T.bt&&E.bt==null){E.bt=T.t;E.sol=null;E.ins=null;const H=HA(q);corta(E);if(H&&H.pino)sons(E,H.pino.e,T.t,'a')}if(T.solta>0&&E.sol!==T.solta){E.sol=T.solta;E.leve=T.forca===0;const H=HA(q);corta(E);if(H&&H.joga)sons(E,H.joga.e,T.solta,'g')}if(!T.bt)E.bt=null}
   ZV=E.zo&&!E.uz&&a&&a.z?a.z[E.zo-1]/90:1;
   // passos, pulo e queda
-  const v=Math.hypot(T.v[0],T.v[1]),L=cfg.lado;if(SOM.ligado&&cfg.som&&!P3.voa){if(T.pulo===T.t){som(SOM.passo(L,P3.p,MAPA));som(`Gear.JumpLand.${L}`)}else if(!ch&&P3.ch){if(vz<-160){som(SOM.queda(P3.p,MAPA));som(`Gear.JumpLand.${L}`)}E.pas=0}else if(P3.ch)if(v<140||T.ag>.5)E.pas=v<40?.5:Math.min(E.pas,.5);else{E.pas+=Math.max(.72,v/250)*TK/.31;if(E.pas>=1){E.pas-=1;som(SOM.passo(L,P3.p,MAPA));som(`Gear.${L}`)}}}
+  const v=Math.hypot(T.v[0],T.v[1]),L=cfg.lado;if(SOM.ligado&&cfg.som&&!P3.voa){if(T.pulo===T.t){som(SOM.passo(L,P3.p,MAPA));som(`Gear.JumpLand.${L}`)}else if(!ch&&P3.ch){if(vz<-160){som(SOM.queda(P3.p,MAPA));som(`Gear.JumpLand.${L}`)}E.pas=0}else if(P3.ch)if(v<140||T.fd)E.pas=v<40?.5:Math.min(E.pas,.5);else{E.pas+=Math.max(.72,v/250)*TK/.31;if(E.pas>=1){E.pas-=1;som(SOM.passo(L,P3.p,MAPA));som(`Gear.${L}`)}}}
   if(E.q.length){const r=[];for(const x of E.q)if(T.t>=x.t){if(x.f)x.f();else som(x.n,x.p,x.laco)}else r.push(x);E.q=r}}
  // velocidade de quem está com essa arma na mão
  const vel=()=>{const a=tab();return sl===4?245:sl===3?250:a.v[est().zo&&a.z&&!est().uz?1:0]};
@@ -123,14 +123,14 @@ const EU=(()=>{
  function voo(P,q){if(!cfg.som||!SOM.ligado)return;const E=est(),T=TN;let u=-9;for(let i=1;i<P.length-1;i++){const d=[0,1,2].map(c=>(P[i+1][c]-2*P[i][c]+P[i-1][c])*64+(c===2?5:0));if(Math.hypot(...d)>90&&i-u>9){u=i;E.q.push({t:T.t+i,n:BAT[q],p:P[i],ti:'g'})}}}
  function efeito(q,p,ceg){if(!cfg.som||!SOM.ligado)return;p=[p[0],p[1],p[2]+4];if(q==='smoke')som('BaseSmokeEffect.Sound',p);else if(q==='he')som('BaseGrenade.Explode',p);else if(q==='flash'){som('Flashbang.Explode',p);if(ceg>.3)som(`Flashbang.Ring.${ceg>3?'Long':ceg>1.8?'Medium':'Short'}`)}else{som(q==='inc'?'IncGrenade.Start':'Molotov.Start',p);som('Inferno.Loop',p,q==='inc'?5.5:7)}}
  // o que a mira configurável precisa saber: dispersão, imprecisão, coice, e para onde a bala vai em relação ao meio da tela
- const mira=cv=>{const T=TN,E=est(),q=E.k||naMao(),a=TABA[q],o={f:Math.tan((cv&&cv.fov||73.74)/2*rad),v:Math.hypot(T.v[0],T.v[1]),ar:!P3.ch&&!P3.voa,ag:T.ag>.5,k:E.km||0};if(cfg.cam==='olho'||E.zo){const w=treme(E,T.t+T.ac-1);o.pu=E.pu.map((v,i)=>v*1.1-w[i])}if(a&&!P3.voa){const m=modo(E,q,a);[o.S,o.I]=imprec(T,E,a,m);o.P=a.i[Math.min(m,a.i.length-1)][o.ag&&P3.ch?2:1]+E.fi}return o};
+ const mira=cv=>{const T=TN,E=est(),q=E.k||naMao(),a=TABA[q],o={f:Math.tan((cv&&cv.fov||73.74)/2*rad),v:Math.hypot(T.v[0],T.v[1]),ar:!P3.ch&&!P3.voa,ag:T.fd,k:E.km||0};if(cfg.cam==='olho'||E.zo){const w=treme(E,T.t+T.ac-1);o.pu=E.pu.map((v,i)=>v*1.1-w[i])}if(a&&!P3.voa){const m=modo(E,q,a);[o.S,o.I]=imprec(T,E,a,m);o.P=a.i[Math.min(m,a.i.length-1)][o.ag&&P3.ch?2:1]+E.fi}return o};
  // ---------- a cena: câmera, corpo, braços, clarão do tiro e marcas. Devolve a câmera de onde se vê
  function cena(T,o,cam,pe,dt,q){const E=est(),K=E.k||naMao(),a=TABA[K],voa=P3.voa,s=(T.t+T.ac-1),S=t=>Math.max(0,(s-t)/64),z=E.zo&&!E.uz&&a&&a.z&&!voa?a.z[E.zo-1]:0,fora=cfg.cam!=='olho'&&!voa&&!z;
   let ac=S(E.t0)<3?['draw',S(E.t0)]:null,a3=ac,gl=null;
   if(E.bt!=null)ac=a3=['pull',S(E.bt)];else if(E.sol!=null&&sl===4){const u=S(E.sol);ac=a3=u<.72?['throw',u]:u<3?['draw',u-.72]:null;if(E.leve&&u<.72&&G3.temV(K,'perto'))ac=['perto',Math.min(u,.49)]}
   if(E.rec){const R=E.rec;let u=S(R.t);if(R.l){const f=R.l[0]+R.f*R.b;u=u<R.l[0]?u:u<f?R.l[0]+(u-R.l[0])%(R.l[1]-R.l[0]):R.l[1]+u-f}ac=[R.n||'reload',u];a3=['reload',u]}
   if(E.si){ac=[E.si.n,S(E.si.t)];a3=null}if(E.gl&&S(E.gl.t)<1.2){ac=[E.gl.n,S(E.gl.t)];gl=[E.gl.w,S(E.gl.t)];a3=null}if(E.ins){ac=[E.ins.n,Math.min(S(E.ins.t),G3.durV(K,E.ins.n)-.001)];a3=null}
-  const no=T.ag,ar=!P3.ch&&!voa,p=[pe[0],pe[1],pe[2]-T.bx],m={k:K,sk:skDe(K),lv:lvDe(),p,yaw:P3.yaw,pit:P3.pit,v:T.v,ag:no,ar,h:ar?()=>alturaB(p):null,cego:0,morto:-1,lado:cfg.lado,tr:E.ult>0&&sl<3?S(E.ult):null,nt:E.nt,perto:!!E.leve,sem:semS[K]&&!E.si?'silencer':null},vaz=sl===4&&E.sol!=null&&S(E.sol)>.11&&S(E.sol)<.72;
+  const no=T.ent(T.ag,2),ar=!P3.ch&&!voa,p=[pe[0],pe[1],pe[2]+T.ent(T.ro-T.bx,1)],m={k:K,sk:skDe(K),lv:lvDe(),p,yaw:P3.yaw,pit:P3.pit,v:T.v,ag:no,ar,h:ar?()=>alturaB(p):null,cego:0,morto:-1,lado:cfg.lado,tr:E.ult>0&&sl<3?S(E.ult):null,nt:E.nt,perto:!!E.leve,sem:semS[K]&&!E.si?'silencer':null},vaz=sl===4&&E.sol!=null&&S(E.sol)>.11&&S(E.sol)<.72;
   // corpo: por fora aparece inteiro, em primeira pessoa só as pernas e a sombra
   const an=!voa&&G3.anda?G3.anda(E.an,{...m,ac:a3,gl,vazia:vaz,pes:!fora},dt):null;if(an||fora)o.corpos.push({m:'boneco',an,so:fora?0:1,p,yaw:P3.yaw,lado:cfg.lado,cor:COLR[cfg.lado],sz:no>.5?.75:1,br:0,h:0});
   const pu=E.pu,vp=treme(E,s),V={p:cam.p,yaw:cam.yaw+pu[1]*.9+vp[1],pit:Math.max(-89,Math.min(89,cam.pit+pu[0]*.9+vp[0]))};if(z)V.fov=2*Math.atan(Math.tan(z*rad/2)*.75)/rad;
