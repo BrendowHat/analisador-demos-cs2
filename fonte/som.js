@@ -18,7 +18,7 @@ const SOM=(()=>{const RA=Math.PI/180;let ac=null,saida=null,B=null,H=null,CH=nul
  function piso(x,y,z,mp=D.map){const m=H.mapas[mp];if(!m)return'Default';const[x0,y0,w,h,n,o]=m;if(!m.ix){m.ix=new Uint32Array(w*h+1);for(let i=0;i<w*h;i++)m.ix[i+1]=m.ix[i]+CH[o+i];m.z=new DataView(CH.buffer,CH.byteOffset+o+w*h+n)}
   const X=Math.floor(x/32)-x0,Y=Math.floor(y/32)-y0;let me=1e9,t=null;for(const[a,b]of[[0,0],[1,0],[-1,0],[0,1],[0,-1]]){const u=X+a,v=Y+b;if(u<0||v<0||u>=w||v>=h)continue;const c=v*w+u;for(let i=m.ix[c];i<m.ix[c+1];i++){const d=z-m.z.getInt16(i*2,true)*8,e=d<-20?1e9:Math.abs(d);if(e<me&&e<72){me=e;t=CH[o+w*h+i]}}if(t!=null)break}return t==null?'Default':H.chao[t]}
  const acha=(...N)=>N.find(n=>H.ev[n]),passo=(l,p,mp)=>{const s=piso(p[0],p[1],p[2],mp);return acha(`${l}_${s}.StepLeft`,`${l.toLowerCase()}_${s.toLowerCase()}.StepLeft`,`${l}_Default.StepLeft`)};
- // ---------- lista de sons do round. so: só quem está sendo visto escuta, como no jogo. g: som que vale também no mapa inteiro, sem ninguém selecionado
+ // ---------- lista de sons do round. so: só quem está sendo visto escuta, como no jogo. g: som forte. Sem ninguém selecionado, os outros tocam mais baixo
  function monta(){L=[];LA=[];M=r.m3?r.m3.map(abre16):[];const S=D.step,A=(t,n,o)=>{if(n&&H.ev[n])L.push({t,n,...o})},clipe=(c,t0,o,ate=1e9)=>{for(const[u,n,so]of c||[])if(t0+u<ate)A(t0+u,n,{...o,so})},fim=(r.e-r.s)/64;
   const troca=r.pl.map(()=>[]);r.pl.forEach((p,j)=>{const w=p.w||[];w.forEach(([i,n],k)=>troca[j].push([k?i*S-.12:-9,n<0?null:arma(D.weapons[n])]))});const naMao=(j,t)=>{let k=null,d=1e9,a=-9;for(const[u,q]of troca[j]){if(u>t){d=u;break}k=q;a=u}return[k,d,a]};
   const morreu=r.pl.map(()=>1e9);for(const k of r.kills)morreu[k.v]=Math.min(morreu[k.v],k.t);
@@ -53,7 +53,7 @@ const SOM=(()=>{const RA=Math.PI/180;let ac=null,saida=null,B=null,H=null,CH=nul
  const curva=(c,d)=>{if(!c||!c.length)return 1;if(d<=c[0][0])return c[0][1];for(let i=1;i<c.length;i++)if(d<=c[i][0]){const[a,x]=c[i-1],[b,y]=c[i];return x+(y-x)*(d-a)/Math.max(1,b-a)}return c[c.length-1][1]};
  // posição do som em relação ao ouvido: direita, cima e frente
  function lugarS(x,e,t,E){const b=x.p||onde(x.j,t).p,s=[b[0],b[1],b[2]+(E.z??(x.j!=null&&!x.p?50:8))],d=s.map((v,i)=>v-E.ou[i]);return{s,d,n:Math.hypot(...d)}}
- function calc(x,ev,t,o){if(!o.ou)return{v:ev.v*.7,l:o.lado(x.p||onde(x.j,t).p)};const c=lugarS(x,ev,t,{z:ev.z,ou:o.ou.p}),y=o.ou.yaw*RA,a=o.ou.pit*RA,F=[Math.cos(a)*Math.cos(y),Math.cos(a)*Math.sin(y),-Math.sin(a)],R=[Math.sin(y),-Math.cos(y),0],U=[Math.sin(a)*Math.cos(y),Math.sin(a)*Math.sin(y),Math.cos(a)],k=(p,q)=>p[0]*q[0]+p[1]*q[1]+p[2]*q[2];return{v:ev.v*curva(ev.c,c.n),n:c.n,s:c.s,x:[k(c.d,R),k(c.d,U),-k(c.d,F)]}}
+ function calc(x,ev,t,o){if(!o.ou)return{v:ev.v*(x.g?.7:.3),l:o.lado(x.p||onde(x.j,t).p)};const c=lugarS(x,ev,t,{z:ev.z,ou:o.ou.p}),y=o.ou.yaw*RA,a=o.ou.pit*RA,F=[Math.cos(a)*Math.cos(y),Math.cos(a)*Math.sin(y),-Math.sin(a)],R=[Math.sin(y),-Math.cos(y),0],U=[Math.sin(a)*Math.cos(y),Math.sin(a)*Math.sin(y),Math.cos(a)],k=(p,q)=>p[0]*q[0]+p[1]*q[1]+p[2]*q[2];return{v:ev.v*curva(ev.c,c.n),n:c.n,s:c.s,x:[k(c.d,R),k(c.d,U),-k(c.d,F)]}}
  function solta(x,n,t,o,laco){const ev=H.ev[n];if(!ev)return;if(!laco)for(const h of ev.h||[])solta(x,h,t,o);if(!ev.f.length)return;const c=calc(x,ev,t,o);if(!laco&&c.v<.004)return;const ch=n+'|'+(x.j??x.p);if(!laco&&ac.currentTime-(ult[ch]??-1)<.035)return;ult[ch]=ac.currentTime;
   const b=buf(ev.f[Math.random()*ev.f.length|0]);if(!b.b)return;const s=ac.createBufferSource(),g=ac.createGain(),z={s,g,x,ev,laco};s.buffer=b.b;s.loop=!!laco;if(laco){s.loopStart=.05;s.loopEnd=b.b.duration-.05}const q=ev.r||[0,0];s.playbackRate.value=((ev.p||1)+q[0]+Math.random()*(q[1]-q[0]))*Math.min(1,o.vel);let u=s;
   // atrás de parede o som chega mais baixo e sem agudos
@@ -66,7 +66,7 @@ const SOM=(()=>{const RA=Math.PI/180;let ac=null,saida=null,B=null,H=null,CH=nul
  function para(){for(const z of vivos){try{z.s.onended=null;z.s.stop()}catch(e){}z.g.disconnect()}vivos.clear();for(const l of LA)l.z=null}
  // chamado a cada quadro. o: {vel, eu: quem está sendo visto, ou: {p,yaw,pit} de onde se escuta, lado(p): lado no mapa quando não há ouvido, tapa(p): tem parede no meio}
  function anda(t0,t,o){if(!lig||!ac||!H||!D)return;if(ac.state==='suspended')ac.resume();if(o.vel>4){if(vivos.size)para();return}if(t<t0||t-t0>.6){para();t0=t}
-  let a=0,b=L.length;while(a<b){const m=a+b>>1;L[m].t<=t0?a=m+1:b=m}for(;a<L.length&&L[a].t<=t;a++){const x=L[a];if(x.so&&x.j!==o.eu||x.eu!=null&&x.eu!==o.eu||!o.ou&&!x.g||o.vel>2&&(!x.g||x.tiro||x.bip))continue;solta(x,x.q&&o.eu!=null?x.q[o.eu]||x.n:x.n,t,o)}
+  let a=0,b=L.length;while(a<b){const m=a+b>>1;L[m].t<=t0?a=m+1:b=m}for(;a<L.length&&L[a].t<=t;a++){const x=L[a];if(x.so&&x.j!==o.eu||x.eu!=null&&x.eu!==o.eu||o.vel>2&&(!x.g||x.tiro||x.bip))continue;solta(x,x.q&&o.eu!=null?x.q[o.eu]||x.n:x.n,t,o)}
   for(const l of LA){const on=t>=l.t&&t<l.f;if(on&&!l.z)l.z=solta(l,l.n,t,o,1);else if(!on&&l.z){const z=l.z;l.z=null;z.g.gain.setTargetAtTime(0,ac.currentTime,.15);z.s.stop(ac.currentTime+.8)}}
   // o ouvido gira e anda enquanto o som ainda toca
   if(o.ou)for(const z of vivos){if(!z.p&&!z.laco)continue;const c=calc(z.x,z.ev,t,o);if(z.p)poe(z.p,c.x,.03);z.g.gain.setTargetAtTime(Math.min(1.6,c.v*z.ab),ac.currentTime,.05)}}
