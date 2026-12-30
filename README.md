@@ -42,6 +42,7 @@ Depois de mudar algo, rode `python3 monta.py` dentro de `fonte`.
 - Mapas 3D, luz e cores: arquivos do jogo lidos com o [Source 2 Viewer / ValveResourceFormat](https://github.com/ValveResourceFormat/ValveResourceFormat), licença MIT (cópia em `fonte/busca/LICENSE-ValveResourceFormat`). A curva de cor e a leitura das sondas de luz em `busca3l.js` seguem o código dele.
 - Densidade da borda da smoke: medida do [nades-sandbox](https://github.com/nu-sync/nades-sandbox), licença MIT (cópia em `fonte/busca/LICENSE-nades-sandbox`).
 - Bonecos, armas e animações saem dos arquivos do jogo pelos scripts de `fonte/busca/bonecos/cs2`
+- Skins, facas e luvas de cada jogador: a demo diz a pintura, o desgaste e o padrão (`motor.js`); `fonte/busca/pintura.js` pinta a arma na hora, com a conta do jogo, e as luvas já vêm prontas em três desgastes. Os arquivos de `busca/skins` saem dos scripts de `fonte/busca/skins`
 - Texturas, céus e malhas dos mapas, bonecos e armas são da Valve, reduzidos, para um site gratuito de fã. Não use em nada comercial.
 - A ideia de levar a smoke a este nível veio da [comparação feita por watti](https://x.com/n3c1k/status/2136805069714538502).
 - Radares, ícones, sons e Counter-Strike 2: propriedade da Valve. Este projeto não tem ligação com a Valve.
