@@ -1,7 +1,7 @@
 // ---------- luz e cor do jogo: as sondas de luz do mapa, a curva de tom com a tabela de cor dele e a smoke em volume
 const TOM=`uniform vec4 Ta,Tb;uniform float Te;uniform highp sampler3D Lt;
  vec3 cv(vec3 q){vec3 m=q*Ta.x+Ta.y;return q*(Tb.z*(q*Ta.x+Ta.y*Ta.z)-Tb.y*m)/(Tb.z*(q*m+Tb.z*Tb.x));}
- vec3 tom(vec3 q){q=min(max(q,vec3(0.))*Te*2.8,vec3(Tb.w));q=clamp(cv(q)/cv(vec3(Tb.w)),0.,1.);q=mix(q*12.92,1.055*pow(max(q,vec3(1e-5)),vec3(1./2.4))-.055,step(.0031308,q));return texture(Lt,q*.96875+.015625).rgb;}
+ vec3 tom(vec3 q){q=min(max(q,vec3(0.))*Te*2.8,vec3(Tb.w));q=clamp(cv(q)/cv(vec3(Tb.w)),0.,1.);q=mix(q*12.92,1.055*pow(max(q,vec3(1e-5)),vec3(1./2.4))-.055,step(.0031308,q));return textureLod(Lt,q*.96875+.015625,0.).rgb;}
  // a mesma curva, mas o canal que passa do branco guarda o quanto passou: a sombra de canto vem depois e, sem isto, escurecia a parede estourada de sol a partir de 1 e o vermelho perdido a deixava verde
  vec3 tomA(vec3 q){return tom(q)*pow(clamp(cv(max(q,vec3(0.))*Te*2.8)/cv(vec3(Tb.w)),1.,4.),vec3(1./2.4));}
 `;
