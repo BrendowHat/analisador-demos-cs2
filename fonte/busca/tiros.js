@@ -33,7 +33,7 @@ function clarao3(u,c,B,cl,sd,es,X,Z,eu){const K=CLB[cl];if(!K||u<0||u>1)return;c
 function rastro3(u,a,b,cl,sd,X){const K=RAS[cl],d=b.map((v,i)=>v-a[i]),D=Math.hypot(...d);if(!K||u<0||D<60)return false;const x=u*K[0]/D;if(x<1){const al=faz(x,.2,.33,0,1)*faz(x,.95,1,1,0),l=Math.min(K[1],K[0]*K[2]*mx1(.5,1,ale(sd,50)))*Math.min(1,.15+u/.075),y=Math.max(0,x-l/D);if(al>0&&x>y){const p=a.map((v,i)=>v+d[i]*y),q=k=>d.map(v=>v*(x-y)*k);
    X.push(...p,.5,...q(1),K[3],1,.52,.13,3.4*al,65,0,0,0);const m=a.map((v,i)=>v+d[i]*mx1(y,x,.45));X.push(...m,.32,...q(.55),K[3]*.62,1,.9,.68,5*al,65,0,0,0)}}
  // a AWP e as outras de ferrolho deixam um fio de fumaça no ar
- if(cl==='s'&&u<1.9&&D>160){const f=Math.min(1,x),k=.6*(1-u/1.9)*Math.min(1,u/.05);if(f>.05){const n=[0,1,2].map(i=>a[i]+d[i]*20/D),v=d.map(c=>c*Math.max(0,f-20/D));n[2]+=u*2;X.push(...n,.5+u*1.1,...v,.0022,1.5,1.47,1.42,k,65,0,0,1)}}
+ if(cl==='s'&&u<1.9&&D>160){const f=Math.min(1,x),k=.4*(1-u/1.9)*Math.min(1,u/.05);if(f>.05){const n=[0,1,2].map(i=>a[i]+d[i]*20/D),v=d.map(c=>c*Math.max(0,f-20/D));n[2]+=u*2;X.push(...n,.25+u*.45,...v,.0022,1,.98,.95,k,65,0,0,1)}}
  return true}
 // ---------- coice: a mesma conta do treino e do jogo, por armas e sementes do weapons.vdata
 function sorte(s){let id=s<0?s:-s,iy=0;const iv=[],g=()=>{if(id<=0||!iy){id=-id<1?1:-id;for(let j=39;j>=0;j--){const q=Math.floor(id/127773);id=16807*(id-q*127773)-2836*q;if(id<0)id+=2147483647;if(j<32)iv[j]=id}iy=iv[0]}const q=Math.floor(id/127773);id=16807*(id-q*127773)-2836*q;if(id<0)id+=2147483647;const j=Math.floor(iy/67108864);iy=iv[j];iv[j]=id;return iy};return(a,b)=>a+Math.min(g()/2147483647,1-1.2e-7)*(b-a)}
