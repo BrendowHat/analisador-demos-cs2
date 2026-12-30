@@ -87,21 +87,23 @@ function corpos3D(g,prog,flu){
  const abreU=(n,mx)=>n.endsWith('~')?Promise.all([abreU(n.slice(0,-1),mx),abreU(n.slice(0,-1)+'_a',mx)]).then(([i,a])=>(i.alfa=a,i)):fetch(PT.BASE+'t/'+n+'.webp').then(async r=>{if(!r.ok)throw r.status;const o={colorSpaceConversion:'none',premultiplyAlpha:'none'},im=await createImageBitmap(await r.blob(),o);return im.width>mx?createImageBitmap(im,{resizeWidth:mx,resizeHeight:Math.round(im.height*mx/im.width),resizeQuality:'high',...o}):im});
  const pacG=u=>fetch(u).then(async r=>{if(!r.ok)throw r.status;return pacote(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())});
  function skin(A,sk,cheia){if(!sk||!A||!A.pr)return null;const x=A.k+'|'+sk.join('|');let s=SK[x];if(!s){s=SK[x]={a:A,sk,x,u:0,pr:false};poeF(s,leve?512:1024)}if(cheia!==0)s.u=performance.now();if(cheia&&s.pr&&!s.cheia&&!leve){s.cheia=true;poeF(s,2048)}return s.pr?s:null}
+ // cada envio de imagem custa uns 6 ms: um por quadro, para o replay não engasgar enquanto pinta
+ const umQ=()=>new Promise(o=>{const t=setTimeout(o,60);requestAnimationFrame(()=>{clearTimeout(t);o()})});
  function poeF(s,mx){FS3.push([s,mx]);if(!pintando){pintando=true;roda()}}
  // uma de cada vez, primeiro a que está sendo vista agora
  async function roda(){while(FS3.length){let b=0;FS3.forEach((q,i)=>{if(q[0].u>FS3[b][0].u)b=i});const[s,mx]=FS3.splice(b,1)[0];if(s.fora)continue;try{await montaSk(s,mx)}catch(e){console.error('pintura',s.x,e)}
-   const V=Object.values(SK).filter(a=>a.pr).sort((a,b)=>a.u-b.u);while(V.length>48){const a=V.shift();if(performance.now()-a.u<2e4)break;tiraSk(a.x)}await new Promise(o=>setTimeout(o,8))}pintando=false}
+   const V=Object.values(SK).filter(a=>a.pr).sort((a,b)=>a.u-b.u);while(V.length>48){const a=V.shift();if(performance.now()-a.u<2e4)break;tiraSk(a.x)}await umQ()}pintando=false}
  async function montaSk(s,mx){const L=await(LSK||(LSK=fetch(PT.BASE+'lista.json?v=1').then(r=>r.ok?r.json():Promise.reject(r.status)).catch(e=>{LSK=null;throw e}))),A=s.a,r=L.k[s.sk[0]];if(!r)return;
   const leg=!!r.l&&!A.k.startsWith('knife')&&A.k!=='taser',c=A.k+(leg?'.l':'.n'),E=await(LG[c]||(LG[c]=pacG(PT.BASE+'w/'+c+'.bin').catch(e=>{delete LG[c];throw e}))),B=leg?E:A;
   if(leg&&!E.M){E.M=malhaGL(E,E.H.malha);E.T=texs(E,E.H.tex,leve?512:1024)}
-  const ps=()=>new Promise(o=>setTimeout(o,4)),D={},T={};for(const n in B.H.tex)if(!E.H.ent[n])T[n]=(leg?E:A).T[n];
+  const ps=umQ,D={},T={};for(const n in B.H.tex)if(!E.H.ent[n])T[n]=(leg?E:A).T[n];
   for(const n in E.H.ent){const e=E.H.ent[n],q=B.H.tex[n];if(!q)continue;const f=r.t,X=PT.sorteia(r,s.sk[1],e),pos=r.s===2||r.s===5,[ch,cv]=r.cl||[0,0],G=[];
    // imagem, com cópias menores, borda na horizontal e na vertical
    const I=await Promise.all([['C',abreI(B,q.c,mx),1],['T',abreI(B,q.t,1024),1],['M',abreI(B,q.m,1024),1],['A',abreI(E,e.a,4096),0],['K',f.mk?abreU(f.mk,1024):abreI(E,e.k,1024),1],pos&&['Sf',abreI(E,e.s,1024),0],['W',abreU(f.wt||L.W,1024),1],['G',abreU(f.gt||L.G,1024),1],f.pat&&['P',abreU(f.pat,mx),1,ch,cv],f.ro&&['Ro',abreU(f.ro,mx),1],f.me&&['Me',abreU(f.me,1024),1],f.ov&&['Ov',abreU(f.ov,1024),1],f.om&&['Om',abreU(f.om,1024),1],f.cr&&['Cr',abreU(f.cr,1024),0],f.nm&&['nm',abreU(f.nm,1024),0]].filter(z=>z).map(async z=>{z[1]=await z[1];return z}));
    if(s.fora)return;const TX={},fim=()=>{for(const k in TX)g.deleteTexture(TX[k])};let nm=null,w=0,h=0;
    try{for(const[k,im,mp,a,b]of I){if(k==='nm'){nm=im;continue}if(k==='C'){w=im.width;h=im.height}TX[k]=PT.poeI(im,mp,a,b);im.alfa&&im.alfa.close();im.close&&im.close();await ps();if(s.fora)return}
     if(pos){TX.Ps=PT.lugar(E,e.p);await ps()}
-    PT.prepara(r.s);const O=PT.pinta(r,s.sk[2],X,e,TX,w,h),d=D[n]={c:sobe(O[0],0),m:sobe(O[1],1)};if(nm){await ps();d.t=sobe(nm,1);nm.close&&nm.close()}
+    PT.prepara(r.s);const O=PT.pinta(r,s.sk[2],X,e,TX,w,h),d=D[n]={};await ps();d.c=sobe(O[0],0);await ps();d.m=sobe(O[1],1);if(nm){await ps();d.t=sobe(nm,1);nm.close&&nm.close()}
     const Tb=(leg?E:A).T;T[n]=d.t?d:{c:d.c,m:d.m,get t(){return Tb[n]&&Tb[n].t}}}finally{fim()}await ps()}
   if(s.fora){for(const n in D)for(const q in D[n])g.deleteTexture(D[n][q]);return}
   const V=s.D;s.D=D;s.T=T;s.M=B.M;s.pr=true;for(const n in V||{})for(const q in V[n])g.deleteTexture(V[n][q]);if(typeof pede==='function')pede()}
