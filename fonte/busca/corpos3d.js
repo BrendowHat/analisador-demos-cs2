@@ -1,7 +1,7 @@
 // ---------- bonecos, granadas e efeitos (fogo, explosão, clarão) desenhados dentro da cena 3D
 // sombra que os bonecos fazem no sol: cada um tem um quadro de profundidade visto do sol, com a pose exata; o mapa e os outros bonecos consultam
 const SOMB=`uniform vec4 Bo[16];uniform int nB;uniform vec3 SA,SB,SD;uniform highp sampler2DShadow Sm;
- float sombraB(vec3 p,float fo){float r=1.;for(int i=0;i<nB;i++){vec3 v=p-Bo[i].xyz;float R=Bo[i].w,a=dot(v,SD);if(a>R)continue;vec2 q=vec2(dot(v,SA),dot(v,SB))/R;if(max(abs(q.x),abs(q.y))>.97)continue;vec2 o=(vec2(i&3,i>>2)+q*.5+.5)*.25;float z=clamp(.5-a/R*.5-fo/R*.5,0.,.9999),s=0.;for(int k=0;k<4;k++)s+=texture(Sm,vec3(o+(vec2(k&1,k>>1)-.5)*.0014,z));r=min(r,s*.25);}return r;}
+ float sombraB(vec3 p,float fo){float r=1.;for(int i=0;i<nB;i++){vec3 v=p-Bo[i].xyz;float R=Bo[i].w,a=dot(v,SD);if(a>R)continue;vec2 q=vec2(dot(v,SA),dot(v,SB))/R;if(max(abs(q.x),abs(q.y))>.97)continue;vec2 o=(vec2(i&3,i>>2)+q*.5+.5)*.25;float z=clamp(.5-a/R*.5-fo/R*.5,0.,.9999),s=0.;for(int k=0;k<4;k++)s+=textureLod(Sm,vec3(o+(vec2(k&1,k>>1)-.5)*.0014,z),0.);r=min(r,s*.25);}return r;}
 `;
 // luz do jogo num boneco ou granada: a das sondas do mapa por seis lados, o sol (se ele alcança), a neblina e a curva de cor
 const LUZB=`uniform int lz;uniform vec3 Ab[6],Sc;uniform vec3 Sv;uniform float Pz;
