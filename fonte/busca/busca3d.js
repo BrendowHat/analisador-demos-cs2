@@ -58,6 +58,7 @@ function faz3D(cv){const g=cv.getContext('webgl2',{antialias:false,preserveDrawi
   const fiel=VZ&&VZ.pronto&&!simples,solB=fiel&&VZ.sol;CP.sombra(so?null:o.corpos,solB?{LZ,S:solB[0],Sc:solB[1],ga}:null,LZ);
   amostras(t,t===tela&&fiel&&!grau&&!so&&!t.nao&&mx4>1?mx4:0);g.bindFramebuffer(g.FRAMEBUFFER,t.mf||t.f);g.viewport(0,0,t.W,t.H);g.drawBuffers(flu?[g.COLOR_ATTACHMENT0,g.COLOR_ATTACHMENT1]:[g.COLOR_ATTACHMENT0]);g.clearBufferfv(g.COLOR,0,[0,0,0,0]);if(flu)g.clearBufferfv(g.COLOR,1,[0,0,0,0]);g.clearBufferfv(g.DEPTH,0,[1]);g.enable(g.DEPTH_TEST);g.depthFunc(g.LEQUAL);g.disable(g.BLEND);
   let u;if(fiel)VZ.desenha(M,p,F,o,flu,ga,poeP,CP.poeS);if(so)return fiel&&flu?medeLuz(t,F,L,U,tx,ty,true):1;{/* embaixo do mapa fiel fica o chão da colisão, 4 unidades abaixo: tapa qualquer buraco da malha */g.useProgram(cena.p);u=cena.u;g.uniform1f(u.so,fiel?4:0);g.uniformMatrix4fv(u.M,false,M);g.uniform3fv(u.E,p);g.uniform3fv(u.F,F);g.uniform2fv(u.Z,Z);poeP(u);const K=flu?[]:o.area||[];g.uniform1i(u.n,K.length);if(K.length)g.uniform4fv(u.K,K.flat());g.uniform4fv(u.B,o.pincel||[0,0,0,0]);g.bindVertexArray(vao);g.drawArrays(g.TRIANGLES,0,nt*3)}
+  if(o.marcas&&o.marcas.length)CP.marcas(M,p,o.marcas);
   if(o.corpos&&o.corpos.length)CP.corpos(M,p,F,o.corpos);
   if(o.mao)CP.mao(t,{F,L,U,p,tx,ty},o.mao);
   if(o.vao&&o.vao.q.length)CP.painel(M,p,o.vao);
@@ -87,7 +88,7 @@ function faz3D(cv){const g=cv.getContext('webgl2',{antialias:false,preserveDrawi
    const H=new Uint8Array(512*512*n);L.forEach(([,h],i)=>{const d=px(h,512,512);for(let k=0;k<262144;k++)H[i*262144+k]=d[k*4]});g.activeTexture(g.TEXTURE11);g.bindTexture(g.TEXTURE_2D_ARRAY,pH);g.pixelStorei(g.UNPACK_ALIGNMENT,1);g.texImage3D(g.TEXTURE_2D_ARRAY,0,g.R8,512,512,n,0,g.RED,g.UNSIGNED_BYTE,H);am(g.TEXTURE_2D_ARRAY,g.NEAREST,g.NEAREST);
    const[a,b,c]=J.dim,d=px(vx,vx.width,vx.height),V=new Uint8Array(a*b*c*4);for(let z=0;z<c;z++){const ox=z%J.co*a,oy=Math.floor(z/J.co)*b;for(let y=0;y<b;y++){const k=((oy+y)*vx.width+ox)*4;V.set(d.subarray(k,k+a*4),(z*b+y)*a*4)}}g.activeTexture(g.TEXTURE12);g.bindTexture(g.TEXTURE_3D,pV);g.texImage3D(g.TEXTURE_3D,0,g.RGBA8,a,b,c,0,g.RGBA,g.UNSIGNED_BYTE,V);am(g.TEXTURE_3D,g.LINEAR,g.LINEAR);g.pixelStorei(g.UNPACK_ALIGNMENT,4);g.activeTexture(g.TEXTURE0);
    PT={J,n,hz:[...J.h.flat(),0,1].slice(0,4)};jk=null},
-  efeitos:(a,c)=>CP.efeitos(a,c),get temFx(){return CP.temFx},
+  efeitos:(a,c)=>CP.efeitos(a,c),folhaM:i=>CP.folhaM(i),get temFx(){return CP.temFx},
   // alívio para a placa que chega no limite. 0: tudo; 1: sem as quatro amostras; 2 e 3: imagem com 85% e 70% da resolução, esticada na tela
   get grau(){return grau},set grau(v){grau=v},
   desenha(cam,o,jan){const e0=Math.min(devicePixelRatio||1,1.5),e=e0*[1,1,.85,.7][grau],W=Math.max(2,Math.round(cv.clientWidth*e)),H=Math.max(2,Math.round(cv.clientHeight*e));if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}mede(tela,W,H);if(exN&&VZ&&VZ.pronto&&!simples&&flu){exN=false;exA=exT=exF(tela,null,cam,o)}const ex=VZ&&VZ.pronto&&!simples&&flu?exAnda():1;quadro(tela,null,cam,o,ex);
