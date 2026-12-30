@@ -1,0 +1,10 @@
+[{"nome":"Smoke Janela, do topo do meio","k":"smoke","de":[385,-628],"cai":[-1151,-622,-166]},
+{"nome":"Smoke Topo do meio, do canto do spawn","k":"smoke","de":[1389,71],"cai":[15,-475,-183]},
+{"nome":"Smoke Conector, do canto do spawn","k":"smoke","de":[1423,36],"cai":[-632,-879,-254]},
+{"nome":"Smoke Escada, do beco do palácio","k":"smoke","de":[815,-1549],"cai":[-492,-1526,-38]},
+{"nome":"Smoke Jungle, do beco do palácio","k":"smoke","de":[1240,-1160],"cai":[-678,-1322,-166]},
+{"nome":"Smoke CT, do beco do palácio","k":"smoke","de":[1097,-1007],"cai":[-893,-2445,-104]},
+{"nome":"Smoke Mercado, do beco do B","k":"smoke","de":[-161,551],"cai":[-1918,-333,-166]},
+{"nome":"Molotov Fim dos apartamentos","k":"fire","de":[-1117,654],"cai":[-2019,772,-46]},
+{"nome":"Molotov Conector, do túnel do meio","k":"fire","de":[-1018,-426],"cai":[-524,-1090,-166]},
+{"nome":"Bang Topo do meio, do beco","k":"flash","de":[236,237],"cai":[219,-746,-93]}]

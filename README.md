@@ -28,6 +28,7 @@ O site é o `index.html`, gerado a partir da pasta `fonte`:
 - `guia.js`: combos de granadas e treinos no formato de anotações do CS2
 - `vetor/`: transforma os radares do jogo em desenho vetorial (`mapas/*.json`), nítido em qualquer zoom
 - `leitor/`: leitor de demos compilado para o navegador
+- `melhores/`: tira das demos de profissionais as granadas mais usadas e acha as smokes que saem direto do spawn (`busca/melhores/<mapa>.json`)
 
 A malha completa (`.vis`) e as texturas (`.tex`) dos mapas 3D ficam em outro repositório, [analisador-demos-cs2-mapas](https://github.com/BrendowHat/analisador-demos-cs2-mapas), porque o GitHub Pages aceita até 1 GB por site. O endereço está em `LONGE`, em `fonte/busca/busca.js`. O resto de cada mapa (luz, céu e versão leve) continua em `busca`. Os scripts de `fonte/busca/mapa_fiel` que leem um `.vis` ou `.tex` pronto precisam desses arquivos copiados de lá.
 
