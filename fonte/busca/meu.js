@@ -1,5 +1,5 @@
 // ---------- o seu personagem no treino: armas, faca, mãos, munição, recuo e câmera, com os números do próprio CS2 (weapons.vdata)
-// n pente, rs reserva, c intervalo entre tiros, au automática, v velocidade andando (e com luneta), sa saque, re recarga, b chumbos, se an av mg mv recuo, i imprecisão por modo [dispersão, em pé, agachado, andando, no ar, por tiro], rt recuperação [em pé, agachado], tr risco do tiro, z luneta, ra rajada, dm [dano, colete, alcance, cabeça]. O segundo modo é luneta, sem silenciador ou rajada
+// n pente, rs reserva, c intervalo entre tiros, au automática, v velocidade andando (e com luneta), sa saque, re recarga, b chumbos, se an av mg mv recuo, i imprecisão por modo [dispersão, em pé, agachado, andando, no ar, por tiro], rt recuperação [em pé, agachado], tr risco do tiro, z luneta, ra rajada, dm [dano, colete, alcance, cabeça]. O segundo modo é luneta, com silenciador ou rajada
 const TABA={ak47:{n:30,rs:90,c:[.1,.1],au:1,v:[215.0,215.0],sa:1.0,re:2.467,b:1,se:223,an:[.0,.0],av:[70.0,70.0],mg:[30.0,30.0],mv:[.0,.0],i:[[.0006,.00641,.00481,.17506,.14076,.0078]],rt:[.368,.3053],tr:3,dm:[36,1.55,.98,4.0]},
  aug:{n:30,rs:90,c:[.1,.1],au:1,v:[220.0,150.0],sa:1.167,re:3.2,b:1,se:24204,an:[.0,.0],av:[60.0,60.0],mg:[24.0,16.0],mv:[.0,.0],i:[[.0005,.0049,.00368,.13545,.10599,.00729],[.0003,.00368,.00311,.10545,.10599,.00729]],rt:[.4297,.3055],tr:[3,3],z:[45],dm:[28,1.8,.98,4.0]},
  awp:{n:5,rs:10,c:[1.455,1.455],au:0,v:[200.0,100.0],sa:1.267,re:3.667,b:1,se:4100,an:[.0,.0],av:[20.0,20.0],mg:[78.0,25.0],mv:[15.0,2.0],i:[[.0002,.0808,.0606,.17648,.13383,.05385],[.0002,.002,.0015,.17648,.13383,.05385]],rt:[.3454,.2467],tr:1,z:[40,10],uz:1,dm:[115,1.95,.99,4.0]},
@@ -44,7 +44,8 @@ const EU=(()=>{
  let sl=4,ZV=1;const semS={},raj={},mun={},guarda=()=>{try{localStorage.setItem('eu',JSON.stringify(cfg))}catch(e){}},TK=1/64;
  // o que vale só enquanto o treino está aberto. Tempos em passos de 1/64 s
  const est=()=>{const T=TN;return T.eu||(T.eu={k:null,t0:-999,an:{},prox:0,ult:-999,nt:0,ix:0,pu:[0,0],pv:[0,0],fi:0,zo:0,uz:0,rec:null,ins:null,gl:null,si:null,gat:0,novo:0,faz:0,fz:0,can:0,bt:null,sol:null,q:[],furo:[],tiros:[],dir:[],pas:.5,pend:0})},
-  naMao=()=>sl===4?GRN[k]:cfg[['','p','s','f'][sl]],arma=()=>sl!==4,tab=()=>TABA[naMao()],pente=q=>mun[q]??TABA[q].n,modo=(E,q,a)=>a.z?E.zo&&!E.uz?1:0:semS[q]||raj[q]?1:0;
+  naMao=()=>sl===4?GRN[k]:cfg[['','p','s','f'][sl]],arma=()=>sl!==4,tab=()=>TABA[naMao()],pente=q=>mun[q]??TABA[q].n,// segundo modo: luneta, silenciador posto ou rajada (conferido nas demos: USP-S com silenciador chuta 23, sem ele 29)
+  modo=(E,q,a)=>a.z?E.zo&&!E.uz?1:0:/silencer/.test(q)?semS[q]?0:1:raj[q]?1:0;
  // ---------- som: na hora, saindo de quem joga ou de um ponto do mapa
  const tapa=p=>{const c=olho();return!!W.varrer(...c,...p.map((v,i)=>(v-c[i])*.97),1,1,VIS)},som=(n,p,laco)=>cfg.som&&SOM.ligado&&SOM.agora(n,p,{ou:camJ(),tapa,laco}),sons=(E,L,t0,ti,p)=>{for(const[u,n]of L||[])E.q.push({t:t0+u*64,n,ti,p})},corta=E=>{E.q=E.q.filter(x=>x.ti!=='a')},HA=q=>SOM.arma(q);
  function ligaSom(){if(!cfg.som||SOM.ligado&&SOM.pronto)return;SOM.liga().then(()=>{for(const q of[cfg.p,cfg.s,cfg.f,...Object.values(GRN)])SOM.prepara(q)}).catch(e=>console.error('sons',e))}
@@ -54,22 +55,19 @@ const EU=(()=>{
  const troca4=()=>{if(sl!==4)return troca(4);const L=['he','flash','smoke','fire','inc'];poeG(L[(L.indexOf(k)+1)%5])},roda=d=>{let n=sl+d;if(n<1)n=4;if(n>4)n=1;troca(n)};
  // baixa os pacotes da arma da mão e das outras duas
  function baixa(){if(!G3||!G3.arma)return;for(const q of[naMao(),cfg.p,cfg.s,cfg.f]){G3.arma(q);G3.gestos(q)}}
- // ---------- recuo: a mesma sorte do jogo, com a semente de cada arma
- function sorte(s){let id=s<0?s:-s,iy=0;const iv=[],g=()=>{if(id<=0||!iy){id=-id<1?1:-id;for(let j=39;j>=0;j--){const q=Math.floor(id/127773);id=16807*(id-q*127773)-2836*q;if(id<0)id+=2147483647;if(j<32)iv[j]=id}iy=iv[0]}const q=Math.floor(id/127773);id=16807*(id-q*127773)-2836*q;if(id<0)id+=2147483647;const j=Math.floor(iy/67108864);iy=iv[j];iv[j]=id;return iy};return(a,b)=>a+Math.min(g()/2147483647,1-1.2e-7)*(b-a)}
- const RC={},recuo=(q,m)=>{const id=q+m;if(RC[id])return RC[id];const a=TABA[q],r=sorte(a.se),L=[];let A=0,M=0;for(let j=0;j<64;j++){const x=a.an[m]+r(-a.av[m],a.av[m]),y=a.mg[m]+r(-a.mv[m],a.mv[m]);if(a.au&&j){A+=(x-A)*.55;M+=(y-M)*.55}else{A=x;M=y}L.push([A,M])}return RC[id]=L};
  // ---------- tiro
  const dirDe=(yaw,pit)=>{const a=pit*rad,y=yaw*rad;return[[Math.cos(a)*Math.cos(y),Math.cos(a)*Math.sin(y),-Math.sin(a)],[Math.sin(y),-Math.cos(y),0],[Math.sin(a)*Math.cos(y),Math.sin(a)*Math.sin(y),Math.cos(a)]]};
  // em que boneco a reta bate antes da parede: [índice, distância, cabeça, altura de 0 a 1]
  function acerta(o,d,mx,g=0){let R=null;const agora=performance.now();BN().forEach((b,i)=>{if(mortoB(b,agora))return;const h=altB(b),c=[b.p[0],b.p[1],b.p[2]+h-7.5],v=c.map((x,j)=>x-o[j]),t=v[0]*d[0]+v[1]*d[1]+v[2]*d[2],e=v[0]**2+v[1]**2+v[2]**2-t*t,rc=5.6+g;let n=1e9,ca=false;if(t>0&&e<rc*rc){n=t-Math.sqrt(rc*rc-e);ca=true}const r=10+g,A=d[0]**2+d[1]**2,x=o[0]-b.p[0],y=o[1]-b.p[1],B=x*d[0]+y*d[1],C=x*x+y*y-r*r,D=B*B-A*C;if(D>0&&A>1e-6){const u=Math.max(0,(-B-Math.sqrt(D))/A),z=o[2]+d[2]*u-b.p[2];if((-B+Math.sqrt(D))/A>0&&z>0&&z<h-11&&u<n){n=u;ca=false}}if(n<mx&&(!R||n<R[1]))R=[i,n,ca,(o[2]+d[2]*n-b.p[2])/h]});return R}
  function fere(b,dano,ca,o){const agora=performance.now(),r=RB.get(b),q=r&&r.k==='tiro'&&agora-r.t0<6000&&r.d<100?r.d:0,y=difA(Math.atan2(o[1]-b.p[1],o[0]-b.p[0])/rad,b.yaw);RB.set(b,{k:'tiro',t0:agora,d:q+dano,u:dano,ca,o:(ca?'head':'chest')+(Math.abs(y)<=45?'':Math.abs(y)>=135?'_rear':y>0?'_left':'_right')})}
  function imprec(T,E,a,m){const I=a.i[Math.min(m,a.i.length-1)],v=Math.hypot(T.v[0],T.v[1]),mx=vel();let i=T.ag>.5&&P3.ch?I[2]:I[1];const f=Math.max(0,Math.min(1,(v/mx-.34)/.61));if(f>0)i+=I[3]*(tec3.has('ShiftLeft')?f:Math.pow(f,.25));if(!P3.ch){const q=Math.sqrt(Math.abs(T.v[2])),j=Math.sqrt(301.993);i+=I[4]*Math.max(0,Math.min(2,(q-j*.25)/(j*.75)))}return[I[0],i+E.fi]}
- function atira(T,E,q,a){const m=modo(E,q,a),o=olho(),y=P3.yaw+E.pu[1]*2,p=P3.pit+E.pu[0]*2,[F,R,U]=dirDe(y,p),[sp,im]=imprec(T,E,a,m),t1=Math.random()*6.283,r1=Math.random()*im,al=q==='taser'?190:8192,D=new Map,s=semS[q];E.tiros=E.tiros.filter(z=>T.t-z.t<8);
+ function atira(T,E,q,a){const m=modo(E,q,a),o=olho(),y=P3.yaw+E.pu[1]*2,p=P3.pit+E.pu[0]*2,[F,R,U]=dirDe(y,p),[sp,im]=imprec(T,E,a,m),t1=Math.random()*6.283,r1=Math.random()*im,al=q==='taser'?190:8192,D=new Map,s=semS[q];E.tiros=E.tiros.filter(z=>T.t-z.t<125);
   for(let b=0;b<a.b;b++){const t2=Math.random()*6.283,r2=Math.random()*sp,x=Math.cos(t1)*r1+Math.cos(t2)*r2,z=Math.sin(t1)*r1+Math.sin(t2)*r2,d=F.map((v,i)=>v+R[i]*x+U[i]*z),n=Math.hypot(...d);d.forEach((v,i)=>d[i]=v/n);const h=raio(o,Math.atan2(d[1],d[0])/rad,-Math.asin(d[2])/rad),L=h?Math.hypot(...h.p.map((v,i)=>v-o[i])):al,g=acerta(o,d,Math.min(al,L)),f=g?g[1]:Math.min(L,al),fim=o.map((v,i)=>v+d[i]*f);
    if(g){const B=BN()[g[0]],[dn,co,rg,cb]=a.dm;let e=dn*Math.pow(rg,f/500)*(g[2]?cb:g[3]<.42?.75:g[3]<.58?1.25:1);if(B.col&&(g[2]||g[3]>=.42))e*=Math.min(1,co/2);const w=D.get(B)||[0,false];D.set(B,[w[0]+Math.max(1,Math.floor(e)),w[1]||g[2]])}else if(h&&f<al)furo(E,h);
-   E.tiros.push({t:T.t,p:fim,r:q!=='taser'&&a.tr&&!(m&&Array.isArray(a.tr)&&!a.tr[1])&&!s&&(E.nt%(Array.isArray(a.tr)?a.tr[m]||1:a.tr)===0||a.b>1),c:b===0,s:!!(semS[q]===undefined||!s)&&/silencer/.test(q)||q==='mp5sd'})}
+   E.tiros.push({t:T.t,k:s?q==='usp_silencer'?'hkp2000':'m4a4':q,n:E.nt*13+b,p:fim,r:q!=='taser'&&a.tr&&!(m&&Array.isArray(a.tr)&&!a.tr[1])&&(E.nt%(Array.isArray(a.tr)?a.tr[m]||1:a.tr)===0||a.b>1),c:b===0,s:!!(semS[q]===undefined||!s)&&/silencer/.test(q)||q==='mp5sd'})}
   for(const[B,[dn,ca]]of D){fere(B,dn,ca,o);som(`Player.Damage${ca?'HeadShot':'Body'}${B.col?'Armor':''}.AttackerFeedback`,[B.p[0],B.p[1],B.p[2]+50])}
   // recuo do tiro: o começo da rajada é mais leve
-  const L=recuo(q,m),i=Math.floor(E.ix)%64,[A,M]=L[i],w=E.ix<4&&a.au?.75+.25*E.ix/4:1;E.pv[0]-=Math.cos(A*rad)*M*w;E.pv[1]-=Math.sin(A*rad)*M*w;E.ix++;E.fi+=a.i[Math.min(m,a.i.length-1)][5];
+  {const c=chute(q,m,E.ix);E.pv[0]+=c[0];E.pv[1]+=c[1]}E.ix++;E.fi+=a.i[Math.min(m,a.i.length-1)][5];
   E.ult=T.t;E.nt++;mun[q]=pente(q)-1;E.ins=null;const H=HA(q);corta(E);if(H){som((s&&HA(q==='usp_silencer'?'hkp2000':'m4a4')||H).tiro);sons(E,H.fer,T.t,'a')}if(a.uz&&E.zo){E.uz=T.t+a.c[1]*64;ZV=1}conta()}
  // marca de bala: um risquinho em cruz colado na parede
  function furo(E,h){const n=h.n,a=Math.abs(n[2])>.9?[1,0,0]:[-n[1],n[0],0],l=Math.hypot(...a),x=a.map(v=>v/l),y=[n[1]*x[2]-n[2]*x[1],n[2]*x[0]-n[0]*x[2],n[0]*x[1]-n[1]*x[0]],c=h.p.map((v,i)=>v+n[i]*.35),r=.6;E.furo.push([c.map((v,i)=>v-x[i]*r),c.map((v,i)=>v+x[i]*r),c.map((v,i)=>v-y[i]*r),c.map((v,i)=>v+y[i]*r)]);if(E.furo.length>90)E.furo.shift()}
@@ -88,7 +86,7 @@ const EU=(()=>{
  // ---------- um passo de 1/64 s, depois do movimento. ch: estava no chão antes, vz: velocidade da queda
  function passo(T,ch,vz){const E=est();if(P3.voa){if(sl!==4){sl=4;hud();dicas()}E.gat=0}if(E.pend&&T.solta<0){const n=E.pend;E.pend=0;troca(n)}if(E.k!==naMao())entra(T,E);if(!preso()&&!TESTE)E.gat=E.fz=0;const q=E.k,a=TABA[q];
   // o coice volta sozinho
-  {const e=Math.exp(-8*TK);let p=E.pu.map(x=>x*e);const l=Math.hypot(...p),s=l>18*TK?(l-18*TK)/l:0;p=p.map((x,j)=>x*s+E.pv[j]*TK*.5);E.pv=E.pv.map(x=>x*Math.exp(-4.5*TK));E.pu=p.map((x,j)=>x+E.pv[j]*TK*.5);if(Math.hypot(...E.pu)<.003&&Math.hypot(...E.pv)<.05)E.pu=[0,0]}
+  {[E.pu,E.pv]=decai(E.pu,E.pv,TK);if(Math.hypot(...E.pu)<.003&&Math.hypot(...E.pv)<.05)E.pu=[0,0]}
   if(a){E.fi*=Math.exp(-TK*Math.LN10/(T.ag>.5?a.rt[1]:a.rt[0]));if(T.t-E.ult>a.c[0]*64*1.1)E.ix*=Math.exp(-TK*Math.LN10/(T.ag>.5?a.rt[1]:a.rt[0]));if(E.ix<.5)E.ix=0;if(E.uz&&T.t>=E.uz)E.uz=0;
    const R=E.rec;if(R){if(R.l){const s=(T.t-R.t)/64,j=Math.max(0,Math.min(R.f,Math.floor((s-R.l[0])/R.b)));if(j>R.ja){mun[q]=Math.min(a.n,pente(q)+j-R.ja);R.ja=j;conta()}if(s>=R.l[0]+R.f*R.b+(R.d-R.l[1])*.8)E.rec=null}else{if(!R.ok&&T.t-R.t>=a.re*64*.72){R.ok=1;mun[q]=a.n;conta()}if(T.t>=R.fim)E.rec=null}}
    if(E.si&&T.t>=E.si.fim){semS[q]=E.si.n==='tira';E.si=null}
@@ -123,7 +121,7 @@ const EU=(()=>{
   if(fora){const fr=cfg.cam==='frente',[F]=dirDe(P3.yaw,fr?Math.max(-30,Math.min(40,-P3.pit*.5-4)):Math.min(70,V.pit)),b=[cam.p[0],cam.p[1],cam.p[2]+(fr?-20:16)],d=fr?1:-1;let l=fr?125:115;if(W.varrer(...b,d*F[0]*l,d*F[1]*l,d*F[2]*l*(fr?-1:1),5,5,VIS))l*=Math.max(.12,sai(1)[0]-.03);const c=[b[0]+d*F[0]*l,b[1]+d*F[1]*l,b[2]+d*F[2]*l*(fr?-1:1)];if(fr){const w=[b[0]-c[0],b[1]-c[1],b[2]-c[2]];R={p:c,yaw:Math.atan2(w[1],w[0])/rad,pit:-Math.atan2(w[2],Math.hypot(w[0],w[1]))/rad}}else R={p:c,yaw:V.yaw,pit:Math.min(70,V.pit)};cano=an&&an.A&&an.A.H.cano&&an.cano}
   else if(cfg.mao&&!z&&!voa&&G3.olho){const Z=G3.olho(E.an,{...m,ac},dt);if(Z){o.mao={Z,c:{p,an:E.an}};if(Z.A.H.cano&&a){const[F,L,U]=dirDe(V.yaw,V.pit),e=Math.tan(36.87*rad)/(Math.tan(MAO.fov*rad/2)*.75);cano=V.p.map((v,i)=>v+F[i]*Z.cano[0]-L[i]*Z.cano[1]*e+U[i]*Z.cano[2]*e)}}}
   // clarão no cano e risco do tiro
-  for(const t of E.tiros){const u=S(t.t);if(u>.07)continue;const c=cano||V.p.map((v,i)=>i===2?v-5:v);if(t.c&&cano)o.part.push([...c,(fora?10:6)*(t.s?.45:1),3,0,-.4,.8*(t.s?.4:1)*(1-u/.08)]);if(t.r)o.linhas.push({p:[c,t.p],c:[1,.86,.45],g:1.2,o:.6*(1-u/.08)})}
+  for(const t of E.tiros){const u=S(t.t);if(u>2)continue;const B=dir3(V.yaw,V.pit);if(t.r&&!t.a)t.a=cano?[...cano]:V.p.map((v,i)=>v+B[0][i]*30-(i===2?5:0));tiroFX(o,u,{k:t.k},t.c?cano:null,B,t.r?{a:t.a,B:[t.p]}:null,!fora,fora?1:1.15,t.n,t.c)}
   if(E.furo.length)o.linhas.push({p:E.furo.flat(),par:1,c:[.03,.03,.035],g:3,o:.85});
   $('lu').hidden=!(z&&a.z.length>1);document.body.classList.toggle('luneta',!!z);E.semMira=voa?false:!!a&&!!a.z&&a.z.length>1&&!z&&!fora||!$('lu').hidden||fora&&cfg.cam==='frente';E.vivo=S(Math.max(E.t0,E.ult,E.sol||0))<3||!!(E.rec||E.si||E.ins||E.q.length)||Math.hypot(...pu)>.01;return R}
  // ---------- tela: munição e armas embaixo, ajustes
