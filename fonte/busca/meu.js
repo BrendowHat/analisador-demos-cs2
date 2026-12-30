@@ -131,8 +131,8 @@ const EU=(()=>{
   if(E.rec){const R=E.rec;let u=S(R.t);if(R.l){const f=R.l[0]+R.f*R.b;u=u<R.l[0]?u:u<f?R.l[0]+(u-R.l[0])%(R.l[1]-R.l[0]):R.l[1]+u-f}ac=[R.n||'reload',u];a3=['reload',u]}
   if(E.si){ac=[E.si.n,S(E.si.t)];a3=null}if(E.gl&&S(E.gl.t)<1.2){ac=[E.gl.n,S(E.gl.t)];gl=[E.gl.w,S(E.gl.t)];a3=null}if(E.ins){ac=[E.ins.n,Math.min(S(E.ins.t),G3.durV(K,E.ins.n)-.001)];a3=null}
   const no=T.ent(T.ag,2),ar=!P3.ch&&!voa,p=[pe[0],pe[1],pe[2]+T.ent(T.ro-T.bx,1)],m={k:K,sk:skDe(K),lv:lvDe(),p,yaw:P3.yaw,pit:P3.pit,v:T.v,ag:no,ar,h:ar?()=>alturaB(p):null,cego:0,morto:-1,lado:cfg.lado,tr:E.ult>0&&sl<3?S(E.ult):null,nt:E.nt,perto:!!E.leve,sem:semS[K]&&!E.si?'silencer':null},vaz=sl===4&&E.sol!=null&&S(E.sol)>.11&&S(E.sol)<.72;
-  // corpo: por fora aparece inteiro, em primeira pessoa só a sombra
-  const an=!voa&&G3.anda?G3.anda(E.an,{...m,ac:a3,gl,vazia:vaz},dt):null;if(an||fora)o.corpos.push({m:'boneco',an,so:fora?0:1,p,yaw:P3.yaw,lado:cfg.lado,cor:COLR[cfg.lado],sz:no>.5?.75:1,br:0,h:0});
+  // corpo: por fora aparece inteiro, em primeira pessoa só as pernas e a sombra
+  const an=!voa&&G3.anda?G3.anda(E.an,{...m,ac:a3,gl,vazia:vaz,pes:!fora},dt):null;if(an||fora)o.corpos.push({m:'boneco',an,so:fora?0:1,p,yaw:P3.yaw,lado:cfg.lado,cor:COLR[cfg.lado],sz:no>.5?.75:1,br:0,h:0});
   const pu=E.pu,vp=treme(E,s),V={p:cam.p,yaw:cam.yaw+pu[1]*.9+vp[1],pit:Math.max(-89,Math.min(89,cam.pit+pu[0]*.9+vp[0]))};if(z)V.fov=2*Math.atan(Math.tan(z*rad/2)*.75)/rad;
   let R=V,cano=null,jan=null,peca=null;
   if(fora){const fr=cfg.cam==='frente',[F]=dirDe(P3.yaw,fr?Math.max(-30,Math.min(40,-P3.pit*.5-4)):Math.min(70,V.pit)),b=[cam.p[0],cam.p[1],cam.p[2]+(fr?-20:16)],d=fr?1:-1;let l=fr?125:115;if(W.varrer(...b,d*F[0]*l,d*F[1]*l,d*F[2]*l*(fr?-1:1),5,5,VIS))l*=Math.max(.12,sai(1)[0]-.03);const c=[b[0]+d*F[0]*l,b[1]+d*F[1]*l,b[2]+d*F[2]*l*(fr?-1:1)];if(fr){const w=[b[0]-c[0],b[1]-c[1],b[2]-c[2]];R={p:c,yaw:Math.atan2(w[1],w[0])/rad,pit:-Math.atan2(w[2],Math.hypot(w[0],w[1]))/rad}}else R={p:c,yaw:V.yaw,pit:Math.min(70,V.pit)};cano=an&&an.A&&an.A.H.cano&&an.cano;peca=an&&an.peca}
