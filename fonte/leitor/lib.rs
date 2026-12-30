@@ -31,6 +31,7 @@ fn cols(out: &DemoOutput) -> JsValue {
             VarVec::U64(v) => dict(v.iter().map(|x| x.map(|x| x.to_string()))),
             VarVec::StrDict(v) => dict(v.iter().map(|x| x.map(|x| x.to_string()))),
             VarVec::String(v) => dict(v.iter().cloned()),
+            VarVec::XYZVec(v) => { for (i, e) in [".x", ".y", ".z"].iter().enumerate() { set(&o, &format!("{}{}", p.prop_friendly_name, e), &f32s(v.iter().map(|x| x.map(|x| x[i])))); } continue }
             VarVec::StringVec(v) => dict(v.iter().map(|x| Some(x.join("|")))),
             _ => continue,
         };
