@@ -1,4 +1,4 @@
-// insta.json (de insta.mjs) -> busca/melhores/<mapa>.json: um jeito por spawn e alvo, só miras com folga de meio grau ou mais
-import fs from 'fs';import{RAIZ}from'./sim.mjs';const[,,mapa,alvos,insta]=process.argv,A=JSON.parse(fs.readFileSync(alvos)),R=JSON.parse(fs.readFileSync(insta));
-const O={v:1,insta:A.map((a,i)=>({nome:a.nome,de:R.filter(r=>r.a===i&&r.g>=.5).filter((r,j,L)=>L.findIndex(z=>z.sp===r.sp)===j).map(({a,...r})=>r)})).filter(a=>a.de.length)};
+// insta.json (de insta.mjs) e escolha.json (de escolhe.mjs) -> busca/melhores/<mapa>.json: um jeito por spawn e alvo (parado, se der; senão o de mais folga), só miras com folga de meio grau ou mais
+import fs from 'fs';import{RAIZ}from'./sim.mjs';const[,,mapa,alvos,insta,esc]=process.argv,A=JSON.parse(fs.readFileSync(alvos)),R=JSON.parse(fs.readFileSync(insta));
+const O={v:1,insta:A.map((a,i)=>({nome:a.nome,de:R.filter(r=>r.a===i&&r.g>=.5).sort((a,b)=>a.sp-b.sp||(b.t===0)-(a.t===0)||b.g-a.g).filter((r,j,L)=>L.findIndex(z=>z.sp===r.sp)===j).map(({a,...r})=>r)})).filter(a=>a.de.length),top:JSON.parse(fs.readFileSync(esc)).filter(c=>c.r).sort((a,b)=>b.partidas-a.partidas||b.n-a.n).map(({nome,k,partidas,r:{er,quem,times,...r}})=>({nome,k,partidas,...r}))};
 fs.mkdirSync(RAIZ+'busca/melhores',{recursive:true});fs.writeFileSync(`${RAIZ}busca/melhores/${mapa}.json`,JSON.stringify(O));console.log(O.insta.map(a=>`${a.nome}: ${a.de.map(r=>r.sp).join(', ')}`).join('\n'));
