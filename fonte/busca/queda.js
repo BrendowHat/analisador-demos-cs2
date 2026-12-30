@@ -25,8 +25,8 @@ function fisicaQ(varre){const G=800,PS=1/64,NS=6,h=PS/NS,A=[],J=[],PR=[];let par
     // do último lugar livre até onde está e mais um pouco para onde vai
     const s=[0,1,2].map(i=>p[i]+b.v[i]*PS-e.L[i]),l=Math.hypot(...s);if(l>.01){const k=(l+e.r+1)/l,f=olha(e.L,s.map(c=>c*k));const g=f==null?1:Math.min(1,Math.max(0,f*k-1/l));e.L=e.L.map((c,i)=>c+(p[i]-c)*g)}
     olha(e.L,[0,0,-(e.r+3+Math.max(0,-b.v[2]*PS))])}
-   // depois de segundo e meio o corpo vai assentando, para não ficar escorregando
-   const am=n>96?Math.exp(-h*Math.min(12,(n-96)/12)):1;
+   // depois de dois segundos o corpo vai assentando, para não ficar escorregando
+   const am=n>128?Math.exp(-h*Math.min(20,(n-128)/8)):1;
    for(let k=0;k<NS;k++){
     for(const b of A){const e=Math.exp(-b.ga*h);b.v[2]-=G*h;b.px=[...b.x];b.pq=[...b.q];for(let i=0;i<3;i++){b.x[i]+=b.v[i]*h;b.w[i]*=e}vira(b,b.w[0]*h,b.w[1]*h,b.w[2]*h)}
     for(const j of J){const{a,b}=j,r=mv(a.q,j.p),s=mv(b.q,j.s);
@@ -40,8 +40,8 @@ function fisicaQ(varre){const G=800,PS=1/64,NS=6,h=PS/NS,A=[],J=[],PR=[];let par
     for(const b of A)for(const e of b.E)for(const N of e.P){const r=mv(b.q,e.s),pe=N[3]+e.r-(N[0]*(b.x[0]+r[0])+N[1]*(b.x[1]+r[1])+N[2]*(b.x[2]+r[2]));if(pe<=0)continue;const f=Math.min(pe,90*h);puxa(b,r,null,null,N[0],N[1],N[2],f);const r2=mv(b.q,e.s),r0=mv(b.pq,e.s),d=[0,1,2].map(i=>b.x[i]+r2[i]-b.px[i]-r0[i]),dn=d[0]*N[0]+d[1]*N[1]+d[2]*N[2];for(let i=0;i<3;i++)d[i]-=N[i]*dn;const l=Math.hypot(...d);if(l>1e-7)puxa(b,r2,null,null,-d[0]/l,-d[1]/l,-d[2]/l,Math.min(l,.8*f))}
     for(const b of A){for(let i=0;i<3;i++)b.v[i]=(b.x[i]-b.px[i])/h;const q=b.q,p=b.pq,x=-p[0],y=-p[1],z=-p[2],w=p[3],s=q[3]*w-q[0]*x-q[1]*y-q[2]*z<0?-2/h:2/h;b.w[0]=(q[3]*x+q[0]*w+q[1]*z-q[2]*y)*s;b.w[1]=(q[3]*y-q[0]*z+q[1]*w+q[2]*x)*s;b.w[2]=(q[3]*z+q[0]*y-q[1]*x+q[2]*w)*s;const l=Math.hypot(...b.w),c=(l>40?40/l:1)*am;for(let i=0;i<3;i++){b.w[i]*=c;b.v[i]*=am}}
     // atrito das juntas: pedaços vizinhos tendem a girar juntos
-    for(const{a,b}of J){const k=.5*(1-Math.exp(-3*h));for(let i=0;i<3;i++){const d=(b.w[i]-a.w[i])*k;a.w[i]+=d*2*b.im/(a.im+b.im)*(a.ii/(a.ii+b.ii));b.w[i]-=d*2*b.ii/(a.ii+b.ii)}}}
-   for(const b of A)mx=Math.max(mx,Math.hypot(...b.v),Math.hypot(...b.w)*8);parado=mx<9||n>210?parado+1:0},
+    for(const{a,b}of J){const k=.5*(1-Math.exp(-1*h));for(let i=0;i<3;i++){const d=(b.w[i]-a.w[i])*k;a.w[i]+=d*2*b.im/(a.im+b.im)*(a.ii/(a.ii+b.ii));b.w[i]-=d*2*b.ii/(a.ii+b.ii)}}}
+   for(const b of A)mx=Math.max(mx,Math.hypot(...b.v),Math.hypot(...b.w)*8);parado=mx<9||n>250?parado+1:0},
   // lugar e giro de cada osso
   sai(O,k){for(const b of A){const d=mv(b.q,b.c);for(let i=0;i<3;i++)O[k++]=b.x[i]-d[i];for(let i=0;i<4;i++)O[k++]=b.q[i]}}};
  return F}
