@@ -52,7 +52,7 @@ const EU=(()=>{
  // ---------- troca de arma
  function entra(T,E){E.k=naMao();E.t0=T.t;E.rec=E.ins=E.gl=E.si=null;E.zo=E.uz=E.faz=0;E.ult=-999;E.gat=E.novo=0;const a=TABA[E.k];E.prox=T.t+(a?a.sa:sl===3?1:0)*64;corta(E);const h=HA(E.k);if(h&&h.saca)sons(E,h.saca.e,T.t,'a');baixa()}
  function troca(n){const T=TN;if(!T||P3.voa&&n!==4)return n!==4&&T&&aviso('Pouse primeiro: aperte F.');const E=est();if(T.solta>0&&n!==4){E.pend=n;return}if(n===sl)return;sl=n;T.bt=T.bm=0;T.pv=null;E.bt=E.sol=null;entra(T,E);if(n!==4&&typeof pintaOn==='function'&&pintaOn()){largaG();PINT=false;mostra()}hud();dicas();pede()}
- const troca4=()=>{if(sl!==4)return troca(4);const L=['he','flash','smoke','fire','inc'];poeG(L[(L.indexOf(k)+1)%5])},roda=d=>{let n=sl+d;if(n<1)n=4;if(n>4)n=1;troca(n)};
+ const troca4=()=>{if(sl!==4)return troca(4);const L=['he','flash','smoke','fire','inc'];poeG(L[(L.indexOf(k)+1)%5])};
  // baixa os pacotes da arma da mão e das outras duas
  function baixa(){if(!G3||!G3.arma)return;for(const q of[naMao(),cfg.p,cfg.s,cfg.f]){G3.arma(q);G3.gestos(q)}}
  // ---------- tiro
@@ -138,6 +138,6 @@ const EU=(()=>{
  function lado(v){const a=PAD[cfg.lado],b=PAD[v];for(const q of['p','s','f'])if(cfg[q]===a[q])cfg[q]=b[q];cfg.lado=v;if(TN)est().an={};mudou()}
  function camera(v){cfg.cam=v||CAMS[(CAMS.findIndex(c=>c[0]===cfg.cam)+1)%3][0];mudou();aviso({olho:'Primeira pessoa.',tras:'Terceira pessoa, por trás.',frente:'Terceira pessoa, de frente.'}[cfg.cam])}
  $('eul').onclick=e=>{const b=e.target.closest('[data-o]');if(b)lado(b.dataset.o)};$('euc').onclick=e=>{const b=e.target.closest('[data-o]');if(b){cfg.cam=b.dataset.o;mudou()}};for(const[i,q]of[['eup','p'],['eus','s'],['euf','f']])$(i).onchange=()=>{cfg[q]=$(i).value;mudou()};$('eum').onchange=()=>{cfg.mao=$('eum').checked;mudou()};$('euo').onchange=()=>{cfg.som=$('euo').checked;mudou();cfg.som?ligaSom():SOM.desliga()};
- return{botao2:()=>{const q=naMao(),a=TABA[q];return!a?'':a.z?'luneta':/silencer/.test(q)?'silenciador':a.ra?'rajada':q==='revolver'?'tiro rápido':''},troca,troca4,roda,passo,cena,vel,arma,clica,solta:solta1,recarrega,inspeciona,camera,hudA,conta,painel,voo,efeito,ligaSom,baixa,fecha(){SOM.para();$('lu').hidden=true;document.body.classList.remove('luneta')},granada(){if(TN&&sl!==4)troca(4)},get sens(){return ZV},get semMira(){return TN&&TN.eu&&TN.eu.semMira},get vivo(){return!!(TN&&TN.eu&&TN.eu.vivo)},get cfg(){return cfg},get E(){return est()},get slot(){return sl}}})();
+ return{botao2:()=>{const q=naMao(),a=TABA[q];return!a?'':a.z?'luneta':/silencer/.test(q)?'silenciador':a.ra?'rajada':q==='revolver'?'tiro rápido':''},troca,troca4,passo,cena,vel,arma,clica,solta:solta1,recarrega,inspeciona,camera,hudA,conta,painel,voo,efeito,ligaSom,baixa,fecha(){SOM.para();$('lu').hidden=true;document.body.classList.remove('luneta')},granada(){if(TN&&sl!==4)troca(4)},get sens(){return ZV},get semMira(){return TN&&TN.eu&&TN.eu.semMira},get vivo(){return!!(TN&&TN.eu&&TN.eu.vivo)},get cfg(){return cfg},get E(){return est()},get slot(){return sl}}})();
 // só para os testes automáticos, que não prendem o mouse
 let TESTE=false;
