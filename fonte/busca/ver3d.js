@@ -148,7 +148,7 @@ function quadro3(q){const E=R3;if(!E||!E.r)return false;const dt=Math.min(.1,(q-
  // bomba no chão, esperando alguém pegar
  if(!r.bomb||t<r.bomb.t){let c=null;for(const x of r.c4||[])if(x[0]<=t)c=x;if(c&&!c[1]&&c[2]!=null&&(c[3]||c[4])){const z=c.z??(c.z=amostra(E.L[c[2]],c[0]).p[2]);poeArma(o,'c4',[c[3],c[4],z+1.2],deitaR(c[3]*7%360,0))}}
  const di=f=>Math.hypot(f.f.p[0]-cam.p[0],f.f.p[1]-cam.p[1],f.f.p[2]-cam.p[2]);o.fumos=FU.sort((a,b)=>di(b)-di(a)).slice(-5);
- G3.desenha(cam,o,null);const w=(E.modo==='olho'||OL)&&cg[E.foco]>0?cg[E.foco]:0,al=w>2.6?1:w>0?(w/2.6)**1.4*(w>.6?1:.6):0;$('cg').hidden=al<.01;$('cg').style.opacity=calmo()?Math.min(.5,al):al;tela3(P,cam,mo);
+ G3.desenha(cam,o,null);if(OL)MIRA.poe(true,{...MIRA.parada(H[E.foco].k,s.ag>.5),f:Math.tan((cam.fov||73.74)/2*rad)});const w=(E.modo==='olho'||OL)&&cg[E.foco]>0?cg[E.foco]:0,al=w>2.6?1:w>0?(w/2.6)**1.4*(w>.6?1:.6):0;$('cg').hidden=al<.01;$('cg').style.opacity=calmo()?Math.min(.5,al):al;tela3(P,cam,mo);
  return E.play||tec3.size>0||preso()||G3.anima}
 function voa3(dt){const a=P3.pit*rad,y=P3.yaw*rad,k=c=>tec3.has(c)?1:0,f=k('KeyW')-k('KeyS'),l=k('KeyD')-k('KeyA'),b=k('KeyE')-k('KeyQ'),d=[f*Math.cos(a)*Math.cos(y)+l*Math.sin(y),f*Math.cos(a)*Math.sin(y)-l*Math.cos(y),-f*Math.sin(a)+b],n=Math.hypot(...d),s=(k('ShiftLeft')?1500:600)*dt;if(n)P3.p=P3.p.map((c,i)=>c+d[i]/n*s)}
 // nomes em cima, vida, arma e mortes
