@@ -1,0 +1,11 @@
+[{"nome": "Smoke Conector, da rua", "k": "smoke", "de": [838, -764], "cai": [-594, 167, -94]},
+{"nome": "Smoke Meio, das ruínas", "k": "smoke", "de": [-605, -631], "cai": [-49, 816, 2]},
+{"nome": "Smoke Bomb B, lado dos tijolos", "k": "smoke", "de": [-1186, -523], "cai": [-884, 1190, 37]},
+{"nome": "Smoke Main, da base TR", "k": "smoke", "de": [744, -1244], "cai": [1636, 1381, -150]},
+{"nome": "Smoke Bomb B, da entrada do B", "k": "smoke", "de": [-1268, -315], "cai": [-1175, 848, -2]},
+{"nome": "Smoke Heaven, do canal", "k": "smoke", "de": [732, 616], "cai": [1031, 2276, -38]},
+{"nome": "Smoke Canal, da base TR", "k": "smoke", "de": [-416, -1696], "cai": [-444, 46, -118]},
+{"nome": "Molotov Bomb A, do canal", "k": "fire", "de": [744, 651], "cai": [1038, 1995, -192]},
+{"nome": "Molotov Fundo do B, do conector", "k": "fire", "de": [-790, 52], "cai": [-593, 657, 38]},
+{"nome": "Bang Ponte, da ponte", "k": "flash", "de": [-326, -404], "cai": [-10, 467, 259]},
+{"nome": "Bang Main, da rua", "k": "flash", "de": [1318, -273], "cai": [1504, 815, 232]}]

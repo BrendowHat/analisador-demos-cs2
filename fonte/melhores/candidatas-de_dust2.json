@@ -1,0 +1,11 @@
+[{"nome": "Smoke CT, do meio", "k": "smoke", "de": [-275, 1345], "cai": [-169, 2200, -124]},
+{"nome": "Smoke Porta do meio, do topo do meio", "k": "smoke", "de": [-492, -228], "cai": [-387, 1632, -125]},
+{"nome": "Smoke Bomb B, do túnel alto", "k": "smoke", "de": [-1747, 1064], "cai": [-1975, 1876, 3]},
+{"nome": "Smoke Embaixo do A, da porta do fundo", "k": "smoke", "de": [916, 1124], "cai": [1083, 2175, 5]},
+{"nome": "Smoke Bomb A, lado da base CT, da varanda", "k": "smoke", "de": [490, 1944], "cai": [598, 2368, 67]},
+{"nome": "Smoke Porta do B, do túnel alto", "k": "smoke", "de": [-1783, 1011], "cai": [-1299, 2293, 6]},
+{"nome": "Smoke Xbox, da base TR", "k": "smoke", "de": [-300, -1164], "cai": [-267, 1443, -27]},
+{"nome": "Molotov Fundo, da porta do fundo", "k": "fire", "de": [847, 790], "cai": [1726, 1947, 37]},
+{"nome": "Molotov Bomb B, do túnel alto", "k": "fire", "de": [-1838, 982], "cai": [-2081, 1960, 3]},
+{"nome": "Bang Porta do fundo, de fora", "k": "flash", "de": [364, -366], "cai": [1035, 466, 427]},
+{"nome": "Bang Bomb B, do túnel alto", "k": "flash", "de": [-1783, 1004], "cai": [-2206, 1871, 695]}]

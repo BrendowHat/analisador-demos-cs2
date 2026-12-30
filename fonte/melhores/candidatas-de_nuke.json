@@ -1,0 +1,10 @@
+[{"nome": "Smoke Fora, lado do prédio", "k": "smoke", "de": [-733, -1322], "cai": [979, -1799, -414]},
+{"nome": "Smoke Fora, no meio, da base TR", "k": "smoke", "de": [-1268, -1152], "cai": [898, -2211, -414]},
+{"nome": "Smoke Fora, lado da garagem, da base TR", "k": "smoke", "de": [-1069, -1143], "cai": [1145, -2159, -414]},
+{"nome": "Smoke Bomb A, de fora", "k": "smoke", "de": [-892, -927], "cai": [450, -1289, -414]},
+{"nome": "Molotov Secret, de fora", "k": "fire", "de": [493, -2317], "cai": [1519, -2447, -535]},
+{"nome": "Molotov Bomb A, do telhado", "k": "fire", "de": [2, -770], "cai": [751, -566, -398]},
+{"nome": "Molotov Rampa, dos troféus", "k": "fire", "de": [97, -292], "cai": [432, 306, -338]},
+{"nome": "Molotov Heaven, da casinha", "k": "fire", "de": [357, -942], "cai": [1065, -368, -126]},
+{"nome": "Bang Bomb A, do telhado", "k": "flash", "de": [2, -770], "cai": [665, -593, -192]},
+{"nome": "Bang Rampa, dos troféus", "k": "flash", "de": [97, -292], "cai": [516, 456, -356]}]

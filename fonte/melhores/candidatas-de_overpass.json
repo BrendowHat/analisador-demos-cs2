@@ -1,0 +1,11 @@
+[{"nome": "Smoke Heaven do B, da água", "k": "smoke", "de": [-1559, -729], "cai": [-1771, 561, 262]},
+{"nome": "Smoke Fundo do A, do parque", "k": "smoke", "de": [-2336, -841], "cai": [-1964, 975, 486]},
+{"nome": "Smoke Lobby, do parque alto", "k": "smoke", "de": [-3363, -364], "cai": [-2452, 1113, 486]},
+{"nome": "Smoke Entrada do A, do parque", "k": "smoke", "de": [-2534, -1457], "cai": [-2505, 287, 462]},
+{"nome": "Smoke Parque, da fonte", "k": "smoke", "de": [-1844, -2603], "cai": [-2678, -876, 438]},
+{"nome": "Smoke Água, dos túneis", "k": "smoke", "de": [-1854, -1615], "cai": [-1685, -783, 102]},
+{"nome": "Smoke Bomb B, do canal", "k": "smoke", "de": [-527, -161], "cai": [-1260, 80, 104]},
+{"nome": "Molotov Parque alto, da fonte", "k": "fire", "de": [-1844, -2603], "cai": [-2863, -1726, 647]},
+{"nome": "Molotov Conector, dos túneis", "k": "fire", "de": [-1743, -1271], "cai": [-1982, -1007, 134]},
+{"nome": "Bang Bomb A, do parque", "k": "flash", "de": [-2291, -632], "cai": [-2227, 462, 698]},
+{"nome": "Bang Canal, do beco", "k": "flash", "de": [-615, -1472], "cai": [-502, -308, 180]}]
