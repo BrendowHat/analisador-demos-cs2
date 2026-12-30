@@ -8,6 +8,7 @@ Gera `busca/sons.bin` a partir de cópias dos `.vpk` do jogo (só leitura). Prec
 4. `sup.py`: tipo de passo de cada material (`chaomat.json`)
 5. `chao.py`: grade do chão, em células de 32 unidades (`chao.pk`)
 6. `sons.py`: junta tudo em `sons.bin`
+7. `impacto.py`: acrescenta os sons da bala na parede, no corpo e da cápsula no chão
 
 `pak.py`, `kv.py`, `quer.py`, `sel.py` e `pre.py` são usados pelos outros.
 

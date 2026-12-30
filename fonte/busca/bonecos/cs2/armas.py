@@ -37,7 +37,8 @@ def faz(k):
     fora=set()
     def mapa(m):
         if re.search('sticker|flame|digits|chargemeter|screen',m):fora.add(m);return None
-        if re.search('lens|glass|liquid',m):return 'lente'
+        if 'liquid' in m:return 'vidro'
+        if re.search('lens|glass',m):return 'lente'
         if 'shared_scope' in m:return 'preto'
         if re.search('bullet',m):return 'bala'
         return 'a'
@@ -56,7 +57,10 @@ def faz(k):
         nm,pa,_=S[x['esq']];W,T=fk(x,pa);n=c['n'];q=np.zeros((n,len(JN),4));q[...,3]=1;t=np.zeros((n,len(JN),3))
         for i,nj in enumerate(JN):
             if nj not in nm:
-                if 'weapon' not in nm:continue
+                # osso de física, que as animações não trazem (o pano da molotov): fica preso à primeira peça
+                if 'weapon' not in nm:
+                    if i and JN[0] in nm:q[:,i]=q[:,0];t[:,i]=t[:,0]
+                    continue
                 R=W[:,0]@bind[i][:3,:3];Z=np.einsum('nij,j->ni',W[:,0],bind[i][:3,3])+T[:,0]
             else:R=W[:,nm.index(nj)];Z=T[:,nm.index(nj)]
             A=R@ibind[i][:3,:3];t[:,i]=np.einsum('nij,j->ni',R,ibind[i][:3,3])+Z
