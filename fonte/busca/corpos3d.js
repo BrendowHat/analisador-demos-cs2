@@ -100,10 +100,10 @@ function corpos3D(g,prog,flu){
   for(const n in E.H.ent){const e=E.H.ent[n],q=B.H.tex[n];if(!q)continue;const f=r.t,X=PT.sorteia(r,s.sk[1],e),pos=r.s===2||r.s===5,[ch,cv]=r.cl||[0,0],G=[];
    // imagem, com cópias menores, borda na horizontal e na vertical
    const I=await Promise.all([['C',abreI(B,q.c,mx),1],['T',abreI(B,q.t,1024),1],['M',abreI(B,q.m,1024),1],['A',abreI(E,e.a,4096),0],['K',f.mk?abreU(f.mk,1024):abreI(E,e.k,1024),1],pos&&['Sf',abreI(E,e.s,1024),0],['W',abreU(f.wt||L.W,1024),1],['G',abreU(f.gt||L.G,1024),1],f.pat&&['P',abreU(f.pat,mx),1,ch,cv],f.ro&&['Ro',abreU(f.ro,mx),1],f.me&&['Me',abreU(f.me,1024),1],f.ov&&['Ov',abreU(f.ov,1024),1],f.om&&['Om',abreU(f.om,1024),1],f.cr&&['Cr',abreU(f.cr,1024),0],f.nm&&['nm',abreU(f.nm,1024),0]].filter(z=>z).map(async z=>{z[1]=await z[1];return z}));
-   if(s.fora)return;const TX={},fim=()=>{for(const k in TX)g.deleteTexture(TX[k])};let nm=null,w=0,h=0;
+   if(s.fora)return;const TX={},O=[],fim=()=>{for(const k in TX)g.deleteTexture(TX[k]);for(const o of O)o&&g.deleteTexture(o.tex)};let nm=null,w=0,h=0;
    try{for(const[k,im,mp,a,b]of I){if(k==='nm'){nm=im;continue}if(k==='C'){w=im.width;h=im.height}TX[k]=PT.poeI(im,mp,a,b);im.alfa&&im.alfa.close();im.close&&im.close();await ps();if(s.fora)return}
     if(pos){TX.Ps=PT.lugar(E,e.p);await ps()}
-    PT.prepara(r.s);const O=PT.pinta(r,s.sk[2],X,e,TX,w,h),d=D[n]={};await ps();d.c=sobe(O[0],0);await ps();d.m=sobe(O[1],1);if(nm){await ps();d.t=sobe(nm,1);nm.close&&nm.close()}
+    PT.prepara(r.s);for(let i=0;i<=PT.FX;i++){PT.pinta(r,s.sk[2],X,e,TX,w,h,i,O);await ps();if(s.fora)return}const d=D[n]={};d.c=sobe(O[0],0);O[0]=0;await ps();d.m=sobe(O[1],1);O[1]=0;if(nm){await ps();d.t=sobe(nm,1);nm.close&&nm.close()}
     const Tb=(leg?E:A).T;T[n]=d.t?d:{c:d.c,m:d.m,get t(){return Tb[n]&&Tb[n].t}}}finally{fim()}await ps()}
   if(s.fora){for(const n in D)for(const q in D[n])g.deleteTexture(D[n][q]);return}
   const V=s.D;s.D=D;s.T=T;s.M=B.M;s.pr=true;for(const n in V||{})for(const q in V[n])g.deleteTexture(V[n][q]);if(typeof pede==='function')pede()}

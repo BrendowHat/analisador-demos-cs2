@@ -194,7 +194,8 @@ void main(){vec2 u=gl_FragCoord.xy/z;vec3 k=texture(K,u).rgb;vec4 tb=texture(T,u
  function lugar(P,p){const q=new Int16Array(P.b,P.o+p.d[0],p.n*p.n*3),n=p.n,o=new Float32Array(n*n*4);for(let c=0;c<3;c++){let a0=0;for(let y=0;y<n;y++){let v=0;for(let x=0;x<n;x++){const i=y*n+x,d=q[c*n*n+i];if(!x){a0=y?a0+d:d;v=a0}else v+=d;o[i*4+c]=v/4095*p.hi[c]+p.lo[c]}}}
   const x=g.createTexture();g.bindTexture(D2,x);g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL,false);g.texImage2D(D2,0,g.RGBA16F,n,n,0,g.RGBA,g.FLOAT,o);g.texParameteri(D2,g.TEXTURE_MIN_FILTER,g.LINEAR);g.texParameteri(D2,g.TEXTURE_MAG_FILTER,g.LINEAR);g.texParameteri(D2,g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE);g.texParameteri(D2,g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE);return x}
  // uma pintura: devolve a cor (com a aspereza no alfa) e a sombra com metal, prontas para comprimir
- function pinta(r,des,X,en,TX,W,H){const S=r.s,p=prepara(S),u=p.u,f1=(n,v)=>u[n]&&g.uniform1f(u[n],v),i1=(n,v)=>u[n]&&g.uniform1i(u[n],v),f4=(n,v)=>u[n]&&g.uniform4fv(u[n],v),q4=(v,d)=>{const z=v||d;return[z[0],z[1],z[2],z[3]??0]};
+ // feita em faixas (fx de 0 a FX), uma por quadro: a conta inteira de uma vez trava a placa por uns 40 ms
+ const FX=4;function pinta(r,des,X,en,TX,W,H,fx,O){const S=r.s,p=prepara(S),u=p.u,f1=(n,v)=>u[n]&&g.uniform1f(u[n],v),i1=(n,v)=>u[n]&&g.uniform1i(u[n],v),f4=(n,v)=>u[n]&&g.uniform4fv(u[n],v),q4=(v,d)=>{const z=v||d;return[z[0],z[1],z[2],z[3]??0]};
   g.disable(g.DEPTH_TEST);g.disable(g.BLEND);g.disable(g.CULL_FACE);g.disable(g.SCISSOR_TEST);g.colorMask(true,true,true,true);g.bindVertexArray(va);g.useProgram(p.p);
   const AT=UN.map((_,i)=>(g.activeTexture(g.TEXTURE0+i),g.getParameter(g.TEXTURE_BINDING_2D)));// quem desenha o mapa conta com o que deixou ligado
   UN.forEach((n,i)=>{if(!u[n])return;g.activeTexture(g.TEXTURE0+i);g.bindTexture(D2,TX[n]||vazia());g.uniform1i(u[n],i)});
@@ -203,7 +204,7 @@ void main(){vec2 u=gl_FragCoord.xy/z;vec3 k=texture(K,u).rgb;vec4 tb=texture(T,u
   i1('thv',ht?1:0);i1('sep',en.sep?1:0);i1('am',r.am||0);i1('ca',r.ca===0?0:1);i1('rc',r.r?1:0);i1('tro',TX.Ro?(r.ru===0?1:2):0);i1('tme',TX.Me?(r.mu?2:1):0);i1('tch',r.h&&TX.Cr?1:0);i1('oB',o&&TX.Ov?o[0]:-1);i1('oM',o?o[1]:0);i1('ouv',r.ox?2:o&&o[9]?1:0);
   if(o){f4('o1',[o[2],o[3],o[4],o[5]]);f4('o2',[o[6],o[7],o[8],0])}else f4('o1',[1,0,1,0]);if(r.h){f4('ch0',r.h.slice(0,4));f4('ch1',[...r.h.slice(4),0])}
   f1('w',des);f1('sf',r.ws||0);f1('bri',r.b??1);f1('r1',r.r1);f1('m1',r.m1||0);if(u.sb)g.uniform3f(u.sb,r.bs?1:0,(r.sb||[1,1])[0],(r.sb||[1,1])[1]);
-  const O=[];for(const[md,a,b]of[[0,W,H],[1,Math.min(512,W),Math.round(Math.min(512,W)*H/W)]]){const x=g.createTexture();g.activeTexture(g.TEXTURE0+15);g.bindTexture(D2,x);g.texStorage2D(D2,Math.floor(Math.log2(Math.max(a,b)))+1,g.RGBA8,a,b);g.bindTexture(D2,TX.Cr||vazia());g.bindFramebuffer(g.FRAMEBUFFER,fb);g.framebufferTexture2D(g.FRAMEBUFFER,g.COLOR_ATTACHMENT0,D2,x,0);g.drawBuffers([g.COLOR_ATTACHMENT0]);g.viewport(0,0,a,b);g.uniform2f(u.z,a,b);i1('md',md);g.drawArrays(g.TRIANGLES,0,3);O.push({tex:x,width:a,height:b})}
-  g.bindFramebuffer(g.FRAMEBUFFER,null);g.bindVertexArray(null);UN.forEach((n,i)=>{g.activeTexture(g.TEXTURE0+i);g.bindTexture(D2,AT[i])});g.activeTexture(g.TEXTURE0);return O}
- return{sorteia,pinta,poeI,lugar,prepara,BASE};
+  {const md=fx<FX?0:1,a=md?Math.min(512,W):W,b=md?Math.round(a*H/W):H;if(!O[md]){const x=g.createTexture();g.activeTexture(g.TEXTURE0+15);g.bindTexture(D2,x);g.texStorage2D(D2,Math.floor(Math.log2(Math.max(a,b)))+1,g.RGBA8,a,b);g.bindTexture(D2,TX.Cr||vazia());O[md]={tex:x,width:a,height:b}}const x=O[md].tex;g.bindFramebuffer(g.FRAMEBUFFER,fb);g.framebufferTexture2D(g.FRAMEBUFFER,g.COLOR_ATTACHMENT0,D2,x,0);g.drawBuffers([g.COLOR_ATTACHMENT0]);g.viewport(0,0,a,b);g.uniform2f(u.z,a,b);i1('md',md);if(!md){const y0=(fx*b/FX)&~1,y1=fx===FX-1?b:((fx+1)*b/FX)&~1;g.enable(g.SCISSOR_TEST);g.scissor(0,y0,a,y1-y0)}g.drawArrays(g.TRIANGLES,0,3);g.disable(g.SCISSOR_TEST)}
+  g.bindFramebuffer(g.FRAMEBUFFER,null);g.bindVertexArray(null);UN.forEach((n,i)=>{g.activeTexture(g.TEXTURE0+i);g.bindTexture(D2,AT[i])});g.activeTexture(g.TEXTURE0)}
+ return{FX,sorteia,pinta,poeI,lugar,prepara,BASE};
 };
