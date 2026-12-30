@@ -260,7 +260,7 @@ function poeVista(v){if(v===vista)return;if(v==='3d'){if(!W||!prep3D())return;vi
 // no 3D você está sempre no modo livre: anda, joga e, se quiser, com um lineup marcado por cima
 // altura do olho no lugar do lineup: em rampa ou beirada ele desce junto com o chão embaixo do corpo
 const olhoR=r=>r.oh??=OLHO[r.t]-(PU(r.t)&&!COR(r.t)?0:W.desce(...r.de.p));
-let TN=null;const novoT=()=>({r:null,de:null,alv:[],adz:70,olh:null,ini:[...P3.p,P3.yaw,P3.pit],t:0,ac:0,ant:null,v:[0,0,0],ag:0,rag:8,abA:false,fd:false,ld:-99,lu:null,ro:0,vo:0,sa:0,pa:false,oa:null,bx:0,bt:0,bm:0,solta:-99,pulo:-99,chaoZ:0,quer:false,st:0,vs:[],sms:[],hs:[],fim:null,prox:0,ja:[],n:0,ok:0,seg:0,msg:'',dica:'',bom:null,res:null,mt:-9999});
+let TN=null;const novoT=()=>({r:null,de:null,alv:[],adz:70,olh:null,ini:[...P3.p,P3.yaw,P3.pit],t:0,ac:0,ant:null,v:[0,0,0],ag:0,rag:8,abA:false,fd:false,ld:-99,lu:null,ro:0,vo:0,pa:false,oa:null,bx:0,bt:0,bm:0,solta:-99,pulo:-99,chaoZ:0,quer:false,st:0,vs:[],sms:[],hs:[],fim:null,prox:0,ja:[],n:0,ok:0,seg:0,msg:'',dica:'',bom:null,res:null,mt:-9999});
 function liga3D(){if(!ligou||P3.m!==MAPA){ligou=true;const n=de?de.p:LUG[MAPA].nasc[0],a=area[0]||[0,0],y=Math.atan2(a[1]-n[1],a[0]-n[0])/rad;Object.assign(P3,{m:MAPA,p:[n[0],n[1],n[2]+(de?0:4)],yaw:y,pit:0,v:[0,0,0],voa:false})}if(!TN)TN=novoT();modelosB();EU.baixa();hud();t3=performance.now();c3.focus({preventScroll:true});pede()}
 function para3D(){fimG();EU.fecha();TN=null;limpaR();RISCO=segB=null;PINT=false;MIR=-1;for(const i of['jq','th','cz','rz','cg','atl','ob'])$(i).hidden=true;$('ets').replaceChildren();guiaTela(null,null);solta();tec3.clear();par=null;telaP(null)}
 const olho=()=>[P3.p[0],P3.p[1],P3.p[2]+(par?(P3.ag?46.05:64.06)-W.desce(...P3.p):64.06-(TN?64.06-olhaZ(TN):0))],camJ=()=>({p:olho(),yaw:P3.yaw,pit:P3.pit});
@@ -372,7 +372,7 @@ function voaT(T,y){const a=P3.pit*rad,f=(tec3.has('KeyW')?1:0)-(tec3.has('KeyS')
 // A velocidade máxima cai junto com a altura, mas quem está saindo do agachado só ganha embalo depois de ficar em pé
 // agachar (regras do server.dll de 12/2026, conferidas em demo). ag: quanto está agachado; rag: rapidez; fd: agachado de vez, caixa de 54
 // no ar os pés sobem 9 na hora. ro e vo seguram o corpo e a câmera, que vão para o lugar a 90 por segundo
-function passoAg(T,ab){const p=P3.p,q=(h,dz)=>W.varrer(p[0],p[1],p[2]+h,0,0,dz,16,h,PSOL),ar=d=>{P3.p=[p[0],p[1],p[2]+d];T.ro-=d;T.sa+=d};let r=T.rag;
+function passoAg(T,ab){const p=P3.p,q=(h,dz)=>W.varrer(p[0],p[1],p[2]+h,0,0,dz,16,h,PSOL),ar=d=>{P3.p=[p[0],p[1],p[2]+d];T.ro-=d};let r=T.rag;
  if(ab!==T.abA){T.abA=ab;r=Math.max(0,r-2)}const lu=T.lu||(T.lu=[p[0],p[1]]);r=Math.min(8,r+(r<8&&(T.ag<=0||T.ag>=1)&&(p[0]-lu[0])**2+(p[1]-lu[1])**2>4096?9:3)*TQ);if(r>=8)T.lu=[p[0],p[1]];T.rag=r;
  if(ab&&r>=1.5&&(T.fd||T.t-T.ld>=25.6)){if(T.ag<1){T.ag=P3.ch?Math.min(1,T.ag+.8*r*TQ):1;if(T.ag===1){T.fd=true;T.ld=T.t;if(!P3.ch)ar(9)}}}
  else if(T.ag>0){const h=T.fd?27:36;if(q(h,72-2*h+.01)||!P3.ch&&q(h,-9)){if(T.fd)T.ag=1}else if(P3.ch){T.ag=Math.max(0,T.ag-Math.max(1.5,r)*TQ);if(T.ag<=.75)T.fd=false}else{T.ag=0;T.fd=false;ar(-9)}}}
@@ -380,7 +380,7 @@ const olhaZ=T=>64.06+T.vo+T.ro-T.bx,rumo=(a,b)=>a+Math.max(-90*TQ,Math.min(90*TQ
 // um passo do jogo
 function passoT(){const T=TN,v=T.v,y=P3.yaw*rad;T.t++;if(REC)gravaP();T.ant=[...P3.p];T.oa=[olhaZ(T),T.ro-T.bx,T.ag];{const a=P3.ch&&!P3.voa?W.desce(...P3.p):0;T.bx+=(a-T.bx)*.3;if(Math.abs(a-T.bx)<.02)T.bx=a}if(P3.voa){voaT(T,y);return}const f=(tec3.has('KeyW')?1:0)-(tec3.has('KeyS')?1:0),l=(tec3.has('KeyD')?1:0)-(tec3.has('KeyA')?1:0),n=Math.hypot(f,l),ab=tec3.has('KeyC')||tec3.has('ControlLeft');const ag0=T.ag;passoAg(T,ab);
  const V0=EU.vel(),dv=tec3.has('ShiftLeft'),fo=(1-T.st/100)**2,mx=V0*(ab||ag0>0?1-.66*ag0:dv?.52:1)*fo,w=n?[(f*Math.cos(y)+l*Math.sin(y))/n,(f*Math.sin(y)-l*Math.cos(y))/n]:[0,0];
- T.st=Math.max(0,T.st-60*TQ);if(T.quer&&P3.ch){T.pulo=T.t;T.chaoZ=P3.p[2];T.sa=0;T.pa=T.fd;T.saiu=[...P3.p];v[2]=301.993*(1-T.st/100);T.st=Math.min(80,T.st+24.16);const s=Math.hypot(v[0],v[1])/(V0*1.1);if(s>1){v[0]/=s;v[1]/=s}P3.ch=false}T.quer=false;
+ T.st=Math.max(0,T.st-60*TQ);if(T.quer&&P3.ch){T.pulo=T.t;T.chaoZ=P3.p[2];T.pa=T.fd;T.saiu=[...P3.p];v[2]=301.993*(1-T.st/100);T.st=Math.min(80,T.st+24.16);const s=Math.hypot(v[0],v[1])/(V0*1.1);if(s>1){v[0]/=s;v[1]/=s}P3.ch=false}T.quer=false;
  if(P3.ch){const s=Math.hypot(v[0],v[1]);if(s>0){const q=Math.max(0,s-Math.max(80,s)*5.2*TQ)/s;v[0]*=q;v[1]*=q}v[2]=0}else v[2]-=400*TQ;
  if(n){const c=v[0]*w[0]+v[1]*w[1],falta=(P3.ch?mx:Math.min(30,mx))-c;if(falta>0){const a=Math.min(falta,P3.ch?5.5*TQ*(ab||ag0>0?85:EU.arma()?dv?130:V0:245):12*mx*TQ);v[0]+=w[0]*a;v[1]+=w[1]*a}}
  // quem acaba de cair fica preso ao máximo do cansaço da queda: quanto mais alto, mais devagar sai
@@ -390,7 +390,7 @@ function passoT(){const T=TN,v=T.v,y=P3.yaw*rad;T.t++;if(REC)gravaP();T.ant=[...
  assenta(T);EU.passo(T,no,vz);
  // botão solto: espera os 7 passos; se o pulo veio logo depois de soltar, espera mais um pouco, como no jogo
  if(T.solta>0){const dep=T.pulo>T.solta&&T.pulo<=T.solta+7;if(T.t>=T.solta+(dep?13:7))jogaT(dep||T.pulo<=T.solta&&T.solta-T.pulo<=10&&!P3.ch)}}
-function mao(trava,q,f){const T=TN,v=q||T.v,p=P3.p,ab=P3.ch?T.fd:T.pa,o=trava?[p[0],p[1],P3.ch?p[2]+(ab?72.2:89.88):T.chaoZ+(ab?90.21:89.88)+T.vo+T.ro+T.sa]:[p[0],p[1],p[2]+olhaZ(T)],vz=trava?(ab?221.914:218.79):v[2],n=W.arremessa(...o,v[0],v[1],vz,TP[k],P3.yaw,P3.pit,f),c=sai(n*3),P=[];for(let i=0;i<n;i++)P.push([c[i*3],c[i*3+1],c[i*3+2]]);return P}
+function mao(trava,q,f){const T=TN,v=q||T.v,p=P3.p,ab=P3.ch?T.fd:T.pa,o=trava?[p[0],p[1],P3.ch?p[2]+(ab?72.2:89.88):T.chaoZ+(ab?72.2:89.88)]:[p[0],p[1],p[2]+olhaZ(T)],vz=trava?(ab?221.914:218.79):v[2],n=W.arremessa(...o,v[0],v[1],vz,TP[k],P3.yaw,P3.pit,f),c=sai(n*3),P=[];for(let i=0;i<n;i++)P.push([c[i*3],c[i*3+1],c[i*3+2]]);return P}
 // enquanto segura o botão: por onde a granada iria. Numa mira de pulo, já mostra como fica com o pulo
 let tPV=0;function previa(){const T=TN,r=T.r,f=T.bm===3?.5:T.bm===1?1:0,pu=!P3.ch&&T.t-T.pulo<=10||P3.ch&&!!r&&PU(r.t),y=P3.yaw*rad,v=P3.ch&&pu&&r.t===3?[30*Math.cos(y),30*Math.sin(y),0]:T.v,id=[k,f,pu,...P3.p.map(c=>c.toFixed(1)),...v.map(c=>c.toFixed(0)),P3.yaw.toFixed(3),P3.pit.toFixed(3),T.ag.toFixed(1),olhaZ(T).toFixed(1)].join();if(T.pv&&T.pv.id===id)return T.pv;const P=r&&COR(r.t)&&Math.hypot(T.v[0],T.v[1])<60?r.pts:mao(pu,v,f),q=T.pv={id,P,pts:[P[P.length-1]],L:P.filter((_,i)=>i%3===0||i===P.length-1),n:(T.nv=(T.nv||0)+1),s:(P.length-1)/64};clearTimeout(tPV);if(k==='smoke')tPV=setTimeout(()=>{if(TN&&TN.pv===q&&TN.bt){fumaca(q);q.n=++TN.nv;pede()}},180);return q}
 function jogaT(trava){const T=TN,v=T.v,p=P3.p,ab=T.ag>.5,P=mao(trava,null,T.forca);T.pv=null;T.solta=-99;T.prox=T.t+45;EU.voo(P,k);
