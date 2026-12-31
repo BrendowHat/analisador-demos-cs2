@@ -69,6 +69,7 @@ for j,t in enumerate(h['mat']):
     e=k*(1-a+a*lin(c))*lin(np.array(vec(q,'g_vSelfIllumTint','1 1 1')[:3]))*F;mx=float(np.percentile(e,99.9))
     if mx<.02:print(M,'apagado',t['n'],round(mx,4));continue
     y=X[mi==j];u,i=np.unique(y,return_inverse=True);g_,i=poda(e.max(-1),W[u]['u']/t['ue'],i.ravel(),.02*min(1,mx));w=W[u[g_]];P=w['p']/65535*h['ex']+h['mn'];n=w['n'][:,:3]/127.
+    if not len(i):continue
     N.append((3,len(ef),P+n*.12,n,w['u']/t['ue'],i));ef.append(base(t['n'],poe(np.round(gm(e/mx)*255).astype('u1')),round(mx,4),1));print(M,'aceso',t['n'],len(y),'->',len(i)//3,'tri, luz',round(mx,2),flush=True)
 # ---------- letreiros: a segunda coordenada só existe no arquivo do mapa
 if GL:
