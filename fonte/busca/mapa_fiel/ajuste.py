@@ -34,7 +34,8 @@ for m in sys.argv[1:]:
         if 'csgo_environment' in sh:
             bl='blend' in sh;am=F.get('g_flModelTintAmount',1)
             for L in(('1','2','3') if t.get('e') else ('1','2')) if bl else('1',):
-                o=(np.array(t['c'] if L=='1' else t.get('d') or t['c'])/255.)**2.2;f=lambda k,d=1:F.get(k+L,d)
+                o=(np.array(t['c'] if L=='1' else t.get('d') or t['c'])/255.)**2.2;# a camada 3 é refeita depois por camada3.py, com a média da própria textura
+                f=lambda k,d=1:F.get(k+L,d)
                 k=csb(f('g_fTextureColorContrast'),f('g_fTextureColorSaturation'),f('g_fTextureColorBrightness'),o);tt=V.get('g_vTextureColorTint'+L,[1,1,1])[:3];mk=media(T.get('g_tHeight'+L),f('g_fTintMaskContrast'),f('g_fTintMaskBrightness'))
                 cor=k if I.get('g_nColorCorrectionMode'+L)==1 else np.eye(4);tin=k@tinta(tt) if bl or I.get('F_MATERIAL_REFERENCE') else np.eye(4)
                 A=cor*(1-mk)+tin*mk;z[{'1':0,'2':1,'3':2}[L]*(L!='3')]=z[0] if L=='3' else (1 if I.get('g_bModelTint'+L,1) else 0)*am+1 # 0 multiplica; 1..2 = troca o tom com força z-1
