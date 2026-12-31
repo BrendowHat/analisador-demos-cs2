@@ -268,5 +268,7 @@ let era=null;function mostrou(){const on=QD.on;if(!on&&passo>0)uP=passo===4?1:pa
 // um lineup achado entra no passo aberto
 function poeL1(s){const g=dosLineups(s);if(!g||!e)return;if(!P().g.some(o=>o.l===g.l)){if(cheio('g'))return;muda(()=>{const{ls,...o}=g;P().g.push({...o,id:novoId()})})}if(vista==='3d')aviso(`Entrou no passo ${pi+1} de ${e.nome}.`);else{vaiPasso(0);lvl=g.q[2];pede();aviso(`Entrou no passo ${pi+1} de ${e.nome}.`)}}
 ferramenta('mover');
+// teclas trocadas (teclas.js): o nome certo na dica de cada botão
+const dicaT=()=>{for(const[f,t]of[['mover','V'],['risco','D'],['gran','G'],['texto','T'],['lineup','L']]){const b=$('fe').querySelector(`[data-f=${f}]`);b.title=b.title.replace(/\(.*\)$/,()=>`(${BIND.t('quadro',t)})`)}};dicaT();addEventListener('teclas',dicaT);
 return{mapa,sala,desenha,leLinkQ,mostrou,poe:poeL1,abre:q=>abre(q,EST.some(o=>o.id===q.id&&iguais(chato(o),chato(q)))?q.id:null),get usa(){return fer!=='mover'||!!gesto||!!play},get e(){return e},get D(){return D},get C(){return C},/* só para os testes */ev:location.hostname==='localhost'?s=>eval(s):null};
 };
