@@ -1,7 +1,7 @@
 // ---------- treino em grupo: até cinco pessoas no mesmo mapa. Os navegadores falam direto uns com os outros (WebRTC); o servidor público do PeerJS só apresenta cada par
 // Cada um manda onde está e o que a mão faz (o mesmo formato do boneco que copia) e o arremesso de cada granada. A conta do voo, da smoke e do fogo é a mesma em todos, com o mesmo sorteio, então o resultado sai igual sem mandar o resultado
 const SALA=(()=>{
- const VER=2,VAGAS='abcde',CORES={a:'#5fb4ff',b:'#69e573',c:'#ffd84a',d:'#ff9b45',e:'#cf95ff'},SINAL=(()=>{try{return localStorage.getItem('sinal')}catch(e){}})(),TICK=15.625,agoraP=()=>performance.now(),fin=Number.isFinite,sorte=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(v=>'abcdefghjkmnpqrstuvwxyz23456789'[v%31]).join('');
+ const VER=3,VAGAS='abcde',CORES={a:'#5fb4ff',b:'#69e573',c:'#ffd84a',d:'#ff9b45',e:'#cf95ff'},SINAL=(()=>{try{return localStorage.getItem('sinal')}catch(e){}})(),TICK=15.625,agoraP=()=>performance.now(),fin=Number.isFinite,sorte=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(v=>'abcdefghjkmnpqrstuvwxyz23456789'[v%31]).join('');
  // S: a sala (cod, lado: a minha vaga, de a até e, tok). G: por vaga, a ligação com quem está nela (c) e o amigo (a). H: granadas de todos no último minuto, para quem chega depois ou volta do mapa ver as que ainda valem
  let S=null,G={},H=[],R=null,TV=null,suja=false,seguindo=false,NOME='',estS='',nPas=0;try{NOME=(localStorage.getItem('nome')||'').slice(0,20)}catch(e){}
  const link=()=>`${location.origin}${location.pathname}?mapa=${MAPA}${tQ('ver')}#sala=${S.cod}`,AM=()=>{const L=[];for(const l of VAGAS)if(G[l]&&G[l].a)L.push(G[l].a);return L},prontos=()=>AM().filter(a=>a.oi),nomeL=l=>G[l]&&G[l].a?G[l].a.nome:'',
