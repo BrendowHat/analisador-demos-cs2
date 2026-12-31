@@ -1,35 +1,39 @@
 // ---------- treino em dupla: duas pessoas no mesmo mapa. Os navegadores falam direto um com o outro (WebRTC); o servidor público do PeerJS só apresenta os dois
 // Cada um manda onde está e o que a mão faz (o mesmo formato do boneco que copia) e o arremesso de cada granada. A conta do voo, da smoke e do fogo é a mesma nos dois lados, com o mesmo sorteio, então o resultado sai igual sem mandar o resultado
 const SALA=(()=>{
- const VER=1,SINAL=(()=>{try{return localStorage.getItem('sinal')}catch(e){}})()||'wss://0.peerjs.com/peerjs',ICE=[{urls:'stun:stun.l.google.com:19302'},{urls:['turn:eu-0.turn.peerjs.com:3478','turn:us-0.turn.peerjs.com:3478'],username:'peerjs',credential:'peerjsp'}],TICK=15.625,agoraP=()=>performance.now(),fin=Number.isFinite,sorte=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(v=>'abcdefghjkmnpqrstuvwxyz23456789'[v%31]).join('');
+ const VER=1,SINAL=(()=>{try{return localStorage.getItem('sinal')}catch(e){}})(),TICK=15.625,agoraP=()=>performance.now(),fin=Number.isFinite,sorte=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(v=>'abcdefghjkmnpqrstuvwxyz23456789'[v%31]).join('');
  // S: a sala (cod, lado a ou b, tok), A: o amigo, H: granadas jogadas pelos dois no último minuto, para quem chega depois ou volta do mapa ver as que ainda valem
  let S=null,A=null,H=[],R=null,TV=null,suja=false,seguindo=false,NOME='',estS='',nPas=0;try{NOME=(localStorage.getItem('nome')||'').slice(0,20)}catch(e){}
  const nomeA=()=>A&&A.nome||'Amigo',link=()=>`${location.origin}${location.pathname}?mapa=${MAPA}#sala=${S.cod}`;
- // ---------- apresentação. Quem chega primeiro fica com o lado a e espera; o lado b faz a oferta
+ // ---------- apresentação, com a biblioteca do próprio PeerJS (o servidor deles recusa quem fala fora do formato). O primeiro fica com o lado a, o segundo com o b, e quem abre a página por último chama o outro
  function abre(cod,novo){if(S)sai(1);let g=null;try{g=JSON.parse(sessionStorage.getItem('sala')||'null')}catch(e){}S=g&&g.cod===cod&&/^[ab]$/.test(g.lado)&&typeof g.tok==='string'?{...g}:{cod,lado:'a',tok:sorte(16)};S.dono=!!novo;S.nq=0;S.erros=0;S.est='abrindo';H=[];liga();painel()}
- function liga(){const s=S;if(!s)return;const w=s.ws=new WebSocket(`${SINAL}?key=peerjs&id=cs2dupla-${s.cod}-${s.lado}&token=${s.tok}&version=1.5.5`),outro=`cs2dupla-${s.cod}-${s.lado==='a'?'b':'a'}`;let bate=0;s.manda=(type,payload)=>{if(w.readyState===1)w.send(JSON.stringify({type,payload,dst:outro}))};
-  w.onmessage=ev=>{if(S!==s||s.ws!==w)return;let m;try{m=JSON.parse(ev.data)}catch(e){return}const p=m.payload;
-   if(m.type==='OPEN'){s.nq=0;clearInterval(bate);bate=setInterval(()=>w.readyState===1&&w.send('{"type":"HEARTBEAT"}'),5000);try{sessionStorage.setItem('sala',JSON.stringify({cod:s.cod,lado:s.lado,tok:s.tok}))}catch(e){}if(!A)s.est='espera';if(s.lado==='b'){if(!A)oferta()}else if(!A)s.manda('CANDIDATE',{oi:1});painel()}
-   else if(m.type==='ID-TAKEN'){if(s.lado==='a')s.lado='b';else{s.lado='a';s.est='cheia';s.nq=Math.max(s.nq,3);painel()}s.ws=null;w.onclose=null;w.close();setTimeout(()=>S===s&&!s.ws&&liga(),s.est==='cheia'?8000:50)}
-   else if(m.src!==outro||!p)return;else if(m.type==='CANDIDATE'&&p.oi){if(s.lado==='b'&&!A&&!(s.con&&agoraP()-s.con.t0<1500))oferta()}
-   else if(m.type==='OFFER'&&s.lado==='a'&&typeof p.sdp==='string'){if(A)caiu(1);const c=novoPC(String(p.n).slice(0,20));c.fila=c.pc.setRemoteDescription({type:'offer',sdp:p.sdp}).then(()=>c.pc.setLocalDescription()).then(()=>s.manda('ANSWER',{sdp:c.pc.localDescription.sdp,n:c.n})).catch(e=>console.error('sala',e))}
-   else if(s.con&&s.con.n===p.n){const c=s.con;if(m.type==='ANSWER'&&typeof p.sdp==='string'){c.resp=true;s.est='ligando';painel();c.fila=c.fila.then(()=>c.pc.setRemoteDescription({type:'answer',sdp:p.sdp})).catch(e=>console.error('sala',e))}else if(m.type==='CANDIDATE'&&p.c)c.fila=c.fila.then(()=>c.pc.addIceCandidate(p.c)).catch(()=>{})}};
-  w.onclose=()=>{clearInterval(bate);if(S!==s||s.ws!==w)return;s.ws=null;s.nq++;if(!A&&s.nq>1){s.est='semsinal';painel()}setTimeout(()=>S===s&&!s.ws&&liga(),Math.min(30,2**s.nq)*1000)}}
- function novoPC(n){const s=S;fechaPC();const pc=new RTCPeerConnection({iceServers:ICE}),c=s.con={pc,n,t0:agoraP(),fila:Promise.resolve(),resp:s.lado==='a',ev:pc.createDataChannel('ev',{negotiated:true,id:0}),mv:pc.createDataChannel('mv',{negotiated:true,id:1,ordered:false,maxRetransmits:0})};pc.onicecandidate=e=>{if(e.candidate&&s.con===c)s.manda('CANDIDATE',{c:e.candidate.toJSON(),n})};
-  const cai=()=>{if(S===s&&s.con===c)A?caiu():falhou(c)};pc.onconnectionstatechange=()=>{if(pc.connectionState==='failed')cai()};c.ev.onopen=()=>{if(s.con===c)entrou(c)};c.ev.onclose=cai;for(const d of[c.ev,c.mv])d.onmessage=e=>{if(s.con!==c||typeof e.data!=='string'||e.data.length>3e5)return;let m;try{m=JSON.parse(e.data)}catch(x){return}try{recebe(m)}catch(x){console.error('sala',x)}};
-  // respondeu e não ligou: a rede de um dos dois não deixa
-  c.tm=setTimeout(()=>{if(s.con!==c||A)return;if(c.resp)falhou(c);else if(s.lado==='b')oferta()},15000);return c}
- function falhou(c){const s=S;clearTimeout(c.tm);fechaPC();if(++s.erros>1)s.est='rede';painel();if(s.lado==='b'&&s.erros<4)setTimeout(()=>{if(S===s&&!A&&!s.con)oferta()},1500)}
- function fechaPC(){const c=S&&S.con;if(!c)return;S.con=null;clearTimeout(c.tm);try{c.pc.close()}catch(e){}}
- function oferta(){const s=S,c=novoPC(sorte(8));c.fila=c.pc.setLocalDescription().then(()=>s.manda('OFFER',{sdp:c.pc.localDescription.sdp,n:c.n})).catch(e=>{console.warn('sala',e);setTimeout(()=>{if(S===s&&s.con===c&&!A)oferta()},1000)})}
- function caiu(mudo){const s=S,tinha=A;fechaPC();A=null;$('amg').hidden=true;if(tinha){clearInterval(tinha.pg);if(!mudo){aviso(`${tinha.nome} saiu da sala.`);s.est='espera';if(s.lado==='b')setTimeout(()=>{if(S===s&&!A&&!s.con)oferta()},tinha.tchau?6000:1500)}}else if(s.est==='ligando')s.est='espera';painel();pede()}
- function sai(mudo){const s=S;if(!s)return;envia({q:'tchau'});const c=s.con,w=s.ws;if(A)clearInterval(A.pg);S=A=R=null;H=[];if(w){w.onclose=null;w.close()}if(c){clearTimeout(c.tm);setTimeout(()=>c.pc.close(),200)}$('amg').hidden=true;try{sessionStorage.removeItem('sala')}catch(e){}if(/^#sala=/.test(location.hash))history.replaceState(null,'',location.search);if(!mudo)aviso('Você saiu da sala.');painel();pede()}
- const envia=(o,ch='ev')=>{const c=S&&S.con;if(!c||!A)return;const d=c[ch];if(d.readyState==='open'&&(ch==='ev'||d.bufferedAmount<4000))try{d.send(JSON.stringify(o))}catch(e){}};
+ let LIB=null;const lib=()=>LIB||(LIB=new Promise((f,x)=>{const e=document.createElement('script');e.src='busca/peerjs.min.js?v=1.5.5';e.onload=f;e.onerror=()=>{LIB=null;e.remove();x(Error('peerjs'))};document.head.append(e)}));
+ const outro=s=>`cs2dupla-${s.cod}-${s.lado==='a'?'b':'a'}`,denovo=(s,ms)=>{clearTimeout(s.td);s.td=setTimeout(()=>S===s&&liga(),ms)},espera=s=>Math.min(30,2**++s.nq)*1000,semS=s=>{if(!A&&s.nq>0){s.est='semsinal';painel()}};
+ async function liga(){const s=S;if(s.peer){const p=s.peer;s.peer=null;p.destroy()}try{await lib()}catch(e){if(S===s){s.nq++;semS(s);denovo(s,espera(s))}return}if(S!==s||s.peer)return;
+  const p=s.peer=new Peer(`cs2dupla-${s.cod}-${s.lado}`,{token:s.tok,debug:0,...(SINAL?{host:'localhost',port:+SINAL,path:'/',secure:false}:{})}),meu=()=>S===s&&s.peer===p;let abriu=false;
+  p.on('open',()=>{if(!meu())return;abriu=true;s.nq=0;try{sessionStorage.setItem('sala',JSON.stringify({cod:s.cod,lado:s.lado,tok:s.tok}))}catch(e){}if(!A){s.est='espera';chama()}painel()});
+  p.on('connection',d=>{if(!meu()||d.peer!==outro(s))return d.close();const n=String(d.metadata&&d.metadata.n).slice(0,20);if(d.label==='mv'){const c=s.con;if(c&&c.n===n)poeMv(c,d);else d.close();return}if(d.label!=='ev')return d.close();const c=s.con;
+   // os dois chamaram ao mesmo tempo: vale a chamada do b
+   if(c&&!c.entra&&!A&&s.lado==='b'&&agoraP()-c.t0<4000)return d.close();if(A)caiu(1);novaC({n,entra:true},d)});
+  p.on('error',e=>{if(!meu())return;if(e.type==='unavailable-id'){s.peer=null;if(s.lado==='a'){s.lado='b';denovo(s,50)}else{s.lado='a';s.est='cheia';painel();denovo(s,8000)}}
+   else if(e.type==='peer-unavailable'){if(!A&&s.con&&!s.con.entra){fechaC();s.est='espera';painel()}}else if(!abriu&&/^(network|server-error|socket-error|socket-closed)$/.test(e.type)){s.peer=null;const t=espera(s);semS(s);denovo(s,t)}});
+  p.on('disconnected',()=>{if(!meu()||p.destroyed)return;clearTimeout(s.td);s.td=setTimeout(()=>{if(meu()&&p.disconnected&&!p.destroyed)p.reconnect()},espera(s));semS(s)})}
+ // c: a ligação em pé ou tentando. ev: canal que garante a entrega, mv: canal das posições, em que uma atrasada não segura as outras
+ function novaC(c,ev){const s=S;fechaC();s.con=c;c.t0=agoraP();c.ev=ev;const cai=()=>{if(S===s&&s.con===c)A?caiu():falhou()};ev.on('open',()=>{if(s.con===c)entrou(c)});ev.on('data',d=>leva1(c,d));ev.on('close',cai);ev.on('error',cai);c.tm=setTimeout(()=>{if(s.con===c&&!A)falhou()},15000);if(s.est==='espera'&&c.entra){s.est='ligando';painel()}return c}
+ const poeMv=(c,d)=>{c.mv=d;d.on('data',x=>leva1(c,x))},leva1=(c,d)=>{if(!S||S.con!==c||typeof d!=='string'||d.length>3e5)return;let m;try{m=JSON.parse(d)}catch(x){return}try{recebe(m)}catch(x){console.error('sala',x)}};
+ function chama(){const s=S,p=s.peer;if(!p||!p.open||A)return;const n=sorte(8),o={serialization:'raw',metadata:{n}},ev=p.connect(outro(s),{...o,label:'ev',reliable:true});if(!ev)return;const c=novaC({n},ev),mv=p.connect(outro(s),{...o,label:'mv',reliable:false});if(mv)poeMv(c,mv)}
+ const fechaD=c=>{for(const d of[c.ev,c.mv])try{d&&d.close()}catch(e){}};
+ function fechaC(){const c=S&&S.con;if(!c)return;S.con=null;clearTimeout(c.tm);fechaD(c)}
+ // o outro estava lá e a ligação não subiu: a rede de um dos dois não deixa
+ function falhou(){const s=S;fechaC();if(++s.erros>1)s.est='rede';painel();if(s.lado==='b'&&s.erros<4)setTimeout(()=>{if(S===s&&!A&&!s.con)chama()},1500)}
+ function caiu(mudo){const s=S,tinha=A;fechaC();A=null;$('amg').hidden=true;if(tinha){clearInterval(tinha.pg);if(!mudo){aviso(`${tinha.nome} saiu da sala.`);s.est='espera';if(s.lado==='b'&&!tinha.tchau)setTimeout(()=>{if(S===s&&!A&&!s.con)chama()},1500)}}else if(s.est==='ligando')s.est='espera';painel();pede()}
+ function sai(mudo){const s=S;if(!s)return;envia({q:'tchau'});const c=s.con,p=s.peer;if(A)clearInterval(A.pg);S=A=R=null;H=[];clearTimeout(s.td);if(c)clearTimeout(c.tm);if(p)setTimeout(()=>p.destroy(),200);$('amg').hidden=true;try{sessionStorage.removeItem('sala')}catch(e){}if(/^#sala=/.test(location.hash))history.replaceState(null,'',location.search);if(!mudo)aviso('Você saiu da sala.');painel();pede()}
+ const envia=(o,ch='ev')=>{const c=S&&S.con;if(!c||!A)return;const d=c[ch];if(d&&d.open&&(ch==='ev'||d.dataChannel.bufferedAmount<4000))try{d.send(JSON.stringify(o))}catch(e){}};
  // ---------- ligados
  function entrou(c){clearTimeout(c.tm);const s=S;s.erros=0;s.est='junto';A={nome:'',lado:'T',st:'',mapa:'',pings:[],off:null,rtt:null,espera:[],L:[],fila:[],atr:60,D:120,e:{},ult:agoraP(),
    b:{p:[0,0,-9999],yaw:0,pit:0,ag:false,t:'T',k:'knife_default_t',sk:null,lv:null,sem:0,tr:[0,0,0,0],ac:[],nt0:0}};R=null;estS='';const a=A;
   envia({q:'oi',v:VER,nome:NOME,mapa:MAPA,...eu()});for(let i=0;i<5;i++)setTimeout(()=>A===a&&pinga(),i*60);a.n=0;a.pg=setInterval(()=>{const t=agoraP();if(t-a.ult>12000)return caiu();if(++a.n%4===0)pinga();estado();if(a.n%2===0){const j=JSON.stringify(eu());if(a.eu&&a.eu!==j)envia({q:'eu',...eu()});a.eu=j}},500);
-  setTimeout(()=>{if(A===a)envia({q:'lista',l:vale().map(fora)})},500);painel()}
+  setTimeout(()=>{if(A===a)for(const h of vale())envia(fora(h))},500);painel()}
  const pinga=()=>envia({q:'p',a:agoraP()}),eu=()=>{const c=TN?EU.copia():{k:EU.cfg.p,lv:EU.cfg.lv.length?EU.cfg.lv:null,t:EU.cfg.lado,sk:null,sem:0};return{t:c.t,k:c.k,sk:c.sk,lv:c.lv,sem:c.sem}},
   // onde a pessoa está quando não está jogando
   estado=()=>{if(!A)return;const e=[!W||!$('carga').hidden?'carrega':vista!=='3d'?'mapa':document.hidden?'fora':par||GX?'assiste':P3.voa?'voa':'',MAPA].join();if(e!==estS){estS=e;envia({q:'st',s:e.split(',')[0],m:MAPA})}};document.addEventListener('visibilitychange',()=>estado());
@@ -44,7 +48,7 @@ const SALA=(()=>{
   if(q==='nome'){a.nome=String(m.nome||'').slice(0,20)||'Amigo';painel();return}if(q==='st'){a.st=Object.hasOwn(DIZ,m.s)?m.s:'';a.mapa=m.m;painel();return}if(q==='mapa')return segue(m.m);if(q==='tchau'){a.tchau=true;return caiu()}if(q==='x'){H=[];if(TN&&!par&&!GX)apagaG(a.nome);return}
   if(a.off==null){if(a.espera.length<200)a.espera.push(m);return}
   if(q==='ac'&&Array.isArray(m.l)){for(const x of m.l.slice(0,64)){const y=acaoOk(x);if(y){y[0]-=a.off/1000;a.fila.push(y);if(y[1]==='k'&&G3&&G3.arma)G3.arma(y[2])}}if(a.fila.length>400)a.fila.splice(0,a.fila.length-400);return}
-  if(q==='g')chegou(m);else if(q==='lista'&&Array.isArray(m.l)){for(const g of m.l.slice(0,60))chegou(g)}}
+  if(q==='g')chegou(m)}
  // ---------- mapa: os dois ficam sempre no mesmo
  function segue(m){if(!Object.hasOwn(LUG,m)||m===MAPA)return;aviso(`${nomeA()} está na ${nomeM(m)}. Abrindo o mesmo mapa.`);seguindo=true;const f=carrega(m);seguindo=false;f.then(()=>{if(S&&MAPA===m&&W&&vista!=='3d')poeVista('3d')})}
  // ---------- granadas
@@ -83,6 +87,6 @@ const SALA=(()=>{
   $('sl0').hidden=!!s;$('sl1').hidden=!s;if(s){$('slt').textContent=t;$('slt').className=j?'ok':e==='rede'||e==='semsinal'||e==='cheia'?'di':'';$('slk').value=link()}const c=!s?'Jogar em dupla':j&&A.off!=null?nomeA():e==='cheia'?'Sala cheia':e==='rede'||e==='semsinal'?'Sem ligação':e==='espera'?'Esperando':'Ligando';if($('sa0t').textContent!==c)$('sa0t').textContent=c;$('sa0').className=!s?'':j?'on':'es'}
  const guardaN=()=>{const v=$('sln').value.trim().slice(0,20);if(v===NOME)return;NOME=v;gd('nome',v);envia({q:'nome',nome:v})},abreD=()=>{solta();$('sln').value=NOME;painel();$('sla').showModal()};
  $('sa0').onclick=abreD;$('sln').onchange=guardaN;$('slf').onsubmit=e=>{e.preventDefault();guardaN();aviso('Nome guardado.')};$('slc').onclick=()=>{guardaN();if(typeof RTCPeerConnection==='undefined')return aviso('Este navegador não consegue ligar os dois PCs.');abre(sorte(12),1);history.replaceState(null,'',`?mapa=${MAPA}#sala=${S.cod}`);copiaL();if(vista!=='3d')poeVista('3d');painel()};$('slp').onclick=copiaL;$('slx').onclick=()=>sai();
- if(DEN||DEMO)$('sa0').hidden=true;addEventListener('pagehide',()=>{if(S){envia({q:'tchau'});if(S.con)S.con.pc.close();if(S.ws){S.ws.onclose=null;S.ws.close()}}});addEventListener('pageshow',e=>{if(e.persisted&&S)location.reload()});
+ if(DEN||DEMO)$('sa0').hidden=true;addEventListener('pagehide',()=>{if(S){envia({q:'tchau'});const p=S.peer;S.peer=null;if(p)p.destroy()}});addEventListener('pageshow',e=>{if(e.persisted&&S)location.reload()});
  return{joguei,pousa,acerta,passo,corpo,placa,suja(){suja=true},mais:L=>A&&A.q&&agoraP()-A.q<150?[...L,A.b]:L,ponto:()=>podeVer()?A.b.p:null,apaga(){if(!S)return;H=[];envia({q:'x'})},
   mapa(m){H=[];R=null;if(A){A.q=0;if(!seguindo)envia({q:'mapa',m})}},entra(h){const m=/^#sala=([a-z2-9]{12})$/.exec(h);if(!m||DEN||S)return;abre(m[1]);if(!NOME)abreD()},get sufixo(){return S?`#sala=${S.cod}`:''},get on(){return!!S},get A(){return A},get S(){return S},get H(){return H}}})();

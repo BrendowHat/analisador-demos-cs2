@@ -24,13 +24,14 @@ O site é o `index.html`, gerado a partir da pasta `fonte`:
 - `hud.js`: o que o 2D e o 3D mostram igual (kit dos jogadores, lances e linha do tempo), copiado nas duas páginas
 - `janelas.js`: janelas soltas por cima da partida (mover, mudar o tamanho, guardar o lugar). A tela do jogador, o mapa 2D e as mortes usam isso em `tela.js` (`D3`)
 - `icones2.json`: ícones de armas e granadas, do CS2
-- `busca/sala.js`: treino 3D em dupla. Os dois navegadores se ligam direto (WebRTC) e o servidor público do [PeerJS](https://peerjs.com) só apresenta um ao outro. Vai o corpo, o que a mão faz e a conta de cada arremesso; o voo, a smoke e o fogo são calculados iguais nos dois lados. Se mudar o formato das mensagens, suba `VER`
+- `busca/sala.js`: treino 3D em dupla. Os dois navegadores se ligam direto (WebRTC) e o servidor público do [PeerJS](https://peerjs.com) só apresenta um ao outro, com a biblioteca dele (`busca/peerjs.min.js`, licença MIT em `fonte/busca/LICENSE-peerjs`). Vai o corpo, o que a mão faz e a conta de cada arremesso; o voo, a smoke e o fogo são calculados iguais nos dois lados. Se mudar o formato das mensagens, suba `VER`
 - `tatica.js`: leitura tática dos rounds, por regras fixas
 - `estat.js`: estatísticas dos jogadores
 - `guia.js`: combos de granadas e treinos no formato de anotações do CS2
 - `vetor/`: transforma os radares do jogo em desenho vetorial (`mapas/*.json`), nítido em qualquer zoom
 - `leitor/`: leitor de demos compilado para o navegador. `monta.py` o grava em `leitor.bin`, que a página baixa depois de abrir; ao trocar o leitor, suba o `?v=` em `tela.js`
 - `melhores/`: junta (`junta.mjs`), separa (`separa.mjs`) e confere (`escolhe.mjs`) nas demos de profissionais as granadas mais usadas, e acha as smokes que saem direto do spawn (`busca/melhores/<mapa>.json`)
+- `estrategias/`: o quadro de estratégias (`estrategias.html`): jogadores, caminhos e granadas por passo, em cima do mapa 2D. Usa as granadas salvas nos Lineups. Para montar, rode `python3 fonte/estrategias/monta.py`
 
 A malha completa (`.vis`), as texturas (`.tex`) e a luz detalhada (`.lum`) dos mapas 3D ficam em outro repositório, [analisador-demos-cs2-mapas](https://github.com/BrendowHat/analisador-demos-cs2-mapas), porque o GitHub Pages aceita até 1 GB por site. O endereço está em `LONGE`, em `fonte/busca/busca.js`. O resto de cada mapa (sondas de luz, céu, cenário, reflexos e versão leve) continua em `busca`. Os scripts de `fonte/busca/mapa_fiel` que leem um `.vis`, `.tex` ou `.lum` pronto precisam desses arquivos copiados de lá.
 
