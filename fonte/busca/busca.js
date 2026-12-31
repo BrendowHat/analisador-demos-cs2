@@ -67,6 +67,8 @@ let RISCO=null,cheiaA=0;const feito=()=>RISCO||arr&&!arr.pan&&!arr.dois?pede():m
 // ---------- dentro do replay 2D
 // a página do replay abre esta aqui num quadro escondido e deixa o 3D pronto antes de alguém pedir (V3, em tela.js). oc: escondido. sab: em que pé está cada arquivo, para o andamento
 const DEN=(()=>{try{return parent!==window&&parent.V3&&/[?&]dentro=1/.test(location.search)?{V3:parent.V3,oc:true,tm:0}:null}catch(e){return null}})(),DEMO=location.hash==='#demo',AND={mapa:0,cor:0};
+// com o 2D tocando na frente, cada imagem que sobe para a placa espera o quadro seguinte, para o replay não engasgar
+const folga3=()=>!!(DEN&&DEN.oc&&DEN.V3.tocando),cede3=()=>new Promise(f=>setTimeout(f,10));
 if(DEN)document.documentElement.classList.add('den');
 // ---------- carregar o mapa
 const baixa=async(u,f)=>{const r=await fetch(u);if(!r.ok)throw Error(u);const t=+r.headers.get('content-length')||0,q=[];let n=0;for(const l=r.body.getReader();;){const{done,value}=await l.read();if(done)break;q.push(value);n+=value.length;t&&f&&f(Math.min(1,n/t))}return new Blob(q)},abreGz=async(u,f)=>new Response((await baixa(u,f)).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
