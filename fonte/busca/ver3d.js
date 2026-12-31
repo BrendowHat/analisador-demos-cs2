@@ -127,12 +127,14 @@ const fogoReal=(f,d)=>f.map(([x,y,z,t,m],i)=>{let de=f[0];if(i){let b=1e9;for(le
 const voo3=n=>{if(n.u)return n.u;const s=amostra(R3.L[n.p],n.t),P=[];for(let t=n.t;t<n.d;t+=1/64)P.push(ola3(n,t));return n.u={pts:P,yaw:s.yaw,pit:s.pit,lim:24}};
 // em pausa a cena para: três segundos depois da última mexida (ou do último arquivo que chegou) a placa descansa. Qualquer mouse ou tecla acorda
 let acor3=0;const vivo3=()=>FG.oc>0||performance.now()-acor3<3e3;for(const k of['pointerdown','pointermove','wheel','keydown','keyup','input','click','touchmove','resize'])addEventListener(k,()=>{if(R3||GX){acor3=performance.now();pede()}},{passive:true,capture:true});
-function quadro3(q){const E=R3;if(!E||!E.r)return false;const dt=Math.min(.1,(q-(E.q||q))/1000);E.q=q;if(E.play){E.t+=dt*E.vel;if(E.t>=E.dur){E.t=E.dur;if(E.ri<E.d.rounds.length-1)round3(E.ri+1);else toca3(false)}const f=E.g&&E.modo==='gran'?fimG3(E.g):1e9;if(E.t>=f&&E.ant<f){if(E.gs)solta3(E.gs);else{E.t=f;toca3(false);E.gp=true}}}
+// numa janelinha por cima do 2D, quem manda no round, no tempo e em quem aparece é a página de fora: fn devolve {r,t,j,play,vel} a cada quadro. Sem som e sem HUD
+let mini3=null;function lePai3(E){const s=mini3();if(s.r!==E.ri)round3(s.r,s.t);E.t=Math.max(0,Math.min(E.dur,s.t));E.play=s.play;E.vel=s.vel;if(s.j!=null)E.foco=s.j}
+function quadro3(q){const E=R3;if(!E||!E.r)return false;if(mini3)lePai3(E);const dt=Math.min(.1,(q-(E.q||q))/1000);E.q=q;if(E.play&&!mini3){E.t+=dt*E.vel;if(E.t>=E.dur){E.t=E.dur;if(E.ri<E.d.rounds.length-1)round3(E.ri+1);else toca3(false)}const f=E.g&&E.modo==='gran'?fimG3(E.g):1e9;if(E.t>=f&&E.ant<f){if(E.gs)solta3(E.gs);else{E.t=f;toca3(false);E.gp=true}}}
  const t=E.t,sal=Math.abs(t-E.ant)>.6||t<E.ant,da=sal?2:Math.max(0,t-E.ant),r=E.r,o={linhas:[],corpos:[],part:[],fumos:[],t:t+3};E.ant0=E.ant;E.ant=t;if(sal)E.S=E.S.map(()=>({}));
- const P=E.L.map((m,j)=>mira3(j,amostra(m,t),t)),mo={};for(const k of r.kills)if(k.t<=t)mo[k.v]=k.t;if(E.foco!=null&&!P[E.foco].vivo&&E.modo!=='livre'&&E.modo!=='gran'&&mo[E.foco]!=null&&t-mo[E.foco]>2)troca3(1,true);
+ const P=E.L.map((m,j)=>mira3(j,amostra(m,t),t)),mo={};for(const k of r.kills)if(k.t<=t)mo[k.v]=k.t;if(E.foco!=null&&!mini3&&!P[E.foco].vivo&&E.modo!=='livre'&&E.modo!=='gran'&&mo[E.foco]!=null&&t-mo[E.foco]>2)troca3(1,true);
  // câmera
  let cam;const s=P[E.foco]||P[0],ol=[s.p[0],s.p[1],s.p[2]+64.06-18.01*s.ag],vivoF=s.vivo,GN=E.modo==='gran'?E.g:null,OL=E.ol=vivoF&&(E.modo==='olho'||!!GN&&t<GN.t+.15);document.body.classList.toggle('r3o',E.modo==='olho'||OL);if(E.modo==='livre'){voa3(dt);cam={p:P3.p,yaw:P3.yaw,pit:P3.pit}}else if(OL){const c=calmo()?[0,0]:coice3(E.foco,t);cam={p:ol,yaw:s.yaw+c[1]*.9,pit:Math.max(-89,Math.min(89,s.pit+c[0]*.9))}}else if(GN&&t>=GN.t){const a=vivoF?s:amostra(E.L[GN.p],GN.t);cam=camG3(GN,t,{p:[a.p[0],a.p[1],a.p[2]+64.06-18.01*a.ag],yaw:a.yaw,pit:a.pit},E.play?dt*E.vel:0,sal)}else{const a=Math.min(60,Math.max(-35,s.pit*.6+8))*rad,y=s.yaw*rad,F=[Math.cos(a)*Math.cos(y),Math.cos(a)*Math.sin(y),-Math.sin(a)],b=[ol[0],ol[1],ol[2]+6];let l=115;if(W.varrer(...b,-F[0]*l,-F[1]*l,-F[2]*l,4,4,VIS))l*=Math.max(.1,sai(1)[0]-.04);cam={p:b.map((v,i)=>v-F[i]*l),yaw:s.yaw,pit:a/rad}}E.cam=cam;if(E.pre.length&&G3.arma){const[k,z]=E.pre[0],A=k&&G3.arma(k);if(A)G3.skin(A,z,0);if(A||!k)E.pre.shift()}const H=P.map((p,j)=>p.vivo?mao3(j,t):{}),olho=OL,zo=olho&&H[E.foco].zo?ZOOM3[H[E.foco].k]:null;if(zo)cam.fov=2*Math.atan(Math.tan(zo[H[E.foco].zo>1?1:0]*rad/2)*.75)/rad;$('lu').hidden=!(zo&&zo[1]<40);
- if(E.play)SOM.anda(E.ant0,t,{vel:E.vel,eu:E.modo==='livre'||GN&&!OL?null:E.foco,ou:cam,tapa:p=>{const c=cam.p;return !!W.varrer(...c,...p.map((v,i)=>(v-c[i])*.97),1,1,VIS)}});else SOM.pausa();
+ if(E.play&&!mini3)SOM.anda(E.ant0,t,{vel:E.vel,eu:E.modo==='livre'||GN&&!OL?null:E.foco,ou:cam,tapa:p=>{const c=cam.p;return !!W.varrer(...c,...p.map((v,i)=>(v-c[i])*.97),1,1,VIS)}});else SOM.pausa();
  const cg={};for(const n of E.N)if(n.k==='flash'&&n.d<=t)for(const[j,d]of[...(n.en||[]),...(n.al||[])])cg[j]=Math.max(cg[j]||0,n.d+d-t);
  const ateQ=performance.now()+(E.play&&!sal?7:14);P.forEach((p,j)=>{const l=r.pl[j].side,m=mo[j];if(!p.vivo&&m==null)return;const eu=j===E.foco&&p.vivo&&(OL||!!GN&&t>=GN.t&&t<GN.t+.45);let an=null;
   if(p.vivo)an=G3.anda&&G3.anda(E.S[j],{p:p.p,yaw:p.yaw,pit:p.pit,v:p.v,vf:amostra(E.L[j],t+.06).v,ag:p.ag,ar:p.ar,cego:cg[j]||0,morto:-1,lado:l,pes:eu,...H[j],...corpo3(j,t,p,H[j],E.S[j])},da);
@@ -178,7 +180,10 @@ if(DEN){const sab=()=>{try{return G3.fiel()}catch(e){return null}};
   andou(){if(R3&&G3&&VM===MAPA&&modB&&G3.ossosJa&&(OP.niv<2||sab()?.texturas||!FG.oc))return 1;return Math.min(.97,(R3?.08:0)+(OP.niv<2?.8*AND.mapa:.4*AND.mapa+.4*AND.cor)+(VM===MAPA?.08:0))},
   // o mapa não veio e ninguém mais está tentando
   get falhou(){return!!(R3&&G3&&!FG.oc&&VM!==MAPA)||$('carga').hidden===false&&/^Não/.test($('ct').textContent)||!!DEN.sem},
-  abre({d,r=0,t=0,j=null,g=null}){if(!R3||R3.de!==d)entra3({d,r,t,j,g});else{const E=R3;toca3(false);E.gs=null;E.gp=false;E.g=g!=null&&E.d.nades[g]||null;if(j!=null)E.foco=j;if(E.modo==='livre'&&preso())document.exitPointerLock();round3(r,t);botoes3();modo3(E.g?'gran':'olho')}R3.mz=false;pede()},
+  // fn liga a janelinha, null desliga
+  mini(fn,d){document.body.classList.toggle('r3p',!!fn);mini3=fn;if(!fn){if(R3)R3.vel=+$('r3x').value;return}if(R3.de!==d)entra3({d,...fn()});toca3(false);if(R3.g)solta3();if(R3.modo!=='olho')modo3('olho');DEN.oc=false;clearTimeout(DEN.tm);if(raf<0)raf=0;R3.q=0;acor3=performance.now();pede()},
+  marcaMapa:v=>$('r3mp').setAttribute('aria-pressed',v),
+  abre({d,r=0,t=0,j=null,g=null}){if(mini3){mini3=null;R3.vel=+$('r3x').value}if(!R3||R3.de!==d)entra3({d,r,t,j,g});else{const E=R3;toca3(false);E.gs=null;E.gp=false;E.g=g!=null&&E.d.nades[g]||null;if(j!=null)E.foco=j;if(E.modo==='livre'&&preso())document.exitPointerLock();round3(r,t);botoes3();modo3(E.g?'gran':'olho')}R3.mz=false;pede()},
   // o round que está aberto no 2D: as armas dele já vão baixando
   round(d,i){if(DEN.oc&&R3&&R3.de===d&&R3.ri!==i)round3(i,0)},
   // braços e arma de quem vai aparecer já estão na placa
@@ -188,6 +193,7 @@ if(DEN){const sab=()=>{try{return G3.fiel()}catch(e){return null}};
   oculto(v){DEN.oc=v;if(v){toca3(false);SOM.pausa();if(preso())document.exitPointerLock();if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});tec3.clear()}else{clearTimeout(DEN.tm);if(raf<0)raf=0;R3.q=0;R3.lbl=0;acor3=performance.now();try{som3=localStorage.getItem('som')!=='0'}catch(e){}marca3();if(som3)liga3();else SOM.desliga();c3.focus({preventScroll:true})}pede()},
   toca:v=>toca3(v),vai:t=>vai3(t),foco(j){if(R3&&R3.L[j]){R3.foco=j;R3.lbl=0;pede()}},pede:()=>{acor3=performance.now();pede()},
   estado:()=>R3&&{r:R3.ri,t:R3.t,j:R3.foco,g:R3.g?R3.d.nades.indexOf(R3.g):null,play:R3.play,vel:R3.vel,modo:R3.modo}};
+ $('r3mp').hidden=false;$('r3mp').onclick=()=>parent.dispatchEvent(new Event('mapa3'));
  // os links do cabeçalho trocam a página inteira, não só este quadro
  for(const a of document.querySelectorAll('header .mnu a'))a.target='_top';
  document.querySelector('header .mnu').addEventListener('click',e=>{const a=e.target.closest('a[href$="#demos"]');if(a&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey){e.preventDefault();DEN.V3.lista()}})}
