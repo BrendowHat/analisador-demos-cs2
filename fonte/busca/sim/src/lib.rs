@@ -195,20 +195,24 @@ fn cruza(t:&Tri,c:V,h:V)->bool{let v=[sub(t.v[0],c),sub(t.v[1],c),sub(t.v[2],c)]
  if sep([1.,0.,0.])||sep([0.,1.,0.])||sep([0.,0.,1.])||sep(t.n){return false}for i in 0..3{let e=sub(v[(i+1)%3],v[i]);for l in[[0.,-e[2],e[1]],[e[2],0.,-e[0]],[-e[1],e[0],0.]]{if sep(l){return false}}}true}
 pub const GF:usize=32;pub const FM:u32=G|1<<8;
 #[inline(always)]pub fn ix(x:usize,y:usize,z:usize)->usize{(z*GF+y)*GF+x}
-#[derive(Clone,Copy)]pub struct Fumo{pub vol:f32,pub sobe:f32,pub desce:f32,pub h0:i32,pub teto:f32,pub raio:f32}
-impl Default for Fumo{fn default()->Fumo{Fumo{vol:950.,sobe:1.6,desce:0.5,h0:0,teto:16.,raio:16.}}}
+#[derive(Clone,Copy)]pub struct Fumo{pub vol:f32,pub sobe:f32,pub vazio:f32,pub desce:f32,pub diag:f32,pub h0:i32,pub teto:f32,pub raio:f32,pub chao:i32,pub paira:i32}
+impl Default for Fumo{fn default()->Fumo{Fumo{vol:900.,sobe:1.2,vazio:1.7,desce:0.5,diag:1.2,h0:0,teto:7.,raio:9.,chao:9,paira:5}}}
 impl Mapa{
  /// parede em cada cubo da grade (a grade nasce no ponto do estouro, que é o canto do cubo 16)
  pub fn paredes(&self,p:V)->Vec<bool>{let mut g=vec![false;GF*GF*GF];for z in 0..GF{for y in 0..GF{for x in 0..GF{g[ix(x,y,z)]=self.toca([p[0]+(x as f32-15.5)*20.,p[1]+(y as f32-15.5)*20.,p[2]+(z as f32-15.5)*20.],[10.;3],FM)}}}g}
 }
+/// medido em 1.447 smokes de 11 demos (os 44 pontos de onde o CS2 solta a fumaça vêm gravados nelas): a nuvem abre num quadrado baixo, e só
+/// desce por uma beirada quando há chão a até uns 9 cubos (180 unidades). Sem chão por perto ela paira: para uns 5 cubos abaixo do estouro
 /// enche a partir do centro pelo caminho livre mais curto, até o volume; devolve a ordem de chegada (distância) de cada cubo, ou inf
 pub fn enche(g:&[bool],k:&Fumo)->Vec<f32>{use std::collections::BinaryHeap;use std::cmp::Reverse;let mut d=vec![f32::INFINITY;GF*GF*GF];let mut feito=vec![false;GF*GF*GF];let mut q=BinaryHeap::new();
  // começa no cubo livre mais perto do ponto do estouro
  let mut c:Vec<(i32,usize)>=vec![];for z in 12..22usize{for y in 12..20usize{for x in 12..20usize{if !g[ix(x,y,z)]{let e=((2*x as i32-31).pow(2)+(2*y as i32-31).pow(2))+4*(z as i32-16-k.h0).pow(2);c.push((e,ix(x,y,z)))}}}}c.sort();let m=match c.first(){Some(x)=>x.0,None=>return d};
  for(e,i)in c{if e<=m+4{d[i]=0.;q.push((Reverse(0u32),i))}}
+ // colunas sem chão ao alcance
+ let mut oco=[false;GF*GF];for i in 0..GF*GF{let mut z=16;while z>0&&!g[(z-1)*GF*GF+i]{z-=1}oco[i]=16-z as i32>k.chao}
  let mut n=0.;while let Some((_,i))=q.pop(){if feito[i]{continue}feito[i]=true;n+=1.;if n>k.vol{d[i]=f32::INFINITY;break}let(x,y,z)=((i%GF)as i32,(i/GF%GF)as i32,(i/GF/GF)as i32);
   for dz in -1..=1i32{for dy in -1..=1i32{for dx in -1..=1i32{let s=dx.abs()+dy.abs()+dz.abs();if s==0{continue}let(a,b,c)=(x+dx,y+dy,z+dz);if a<0||b<0||c<0||a>31||b>31||c>31{continue}let j=ix(a as usize,b as usize,c as usize);if g[j]||feito[j]{continue}
    // não passa em diagonal por entre duas paredes
    if s>1{let f=|u:i32,v:i32,w:i32|!g[ix(u as usize,v as usize,w as usize)];if !((dx==0||f(a,y,z))&&(dy==0||f(x,b,z))&&(dz==0||f(x,y,c))){continue}}
-   let vz=if dz>0{k.sobe}else if dz<0{k.desce}else{0.};let w=((dx*dx+dy*dy)as f32+vz*vz).sqrt();let e=d[i]+w;if e<d[j]{let rr=(((a as f32-15.5).powi(2)+(b as f32-15.5).powi(2)).sqrt(),c as f32-15.5);if rr.0>k.raio||rr.1>k.teto{continue}d[j]=e;q.push((Reverse((e*1024.)as u32),j))}}}}}
+   let o=oco[b as usize*GF+a as usize];if o&&16-c>k.paira{continue}let vz=if dz>0{if o{k.vazio}else{k.sobe}}else if dz<0{k.desce}else{0.};let h=if dx!=0&&dy!=0{k.diag}else{(dx.abs()+dy.abs())as f32};let w=(h*h+vz*vz).sqrt();let e=d[i]+w;if e<d[j]{if (a as f32-15.5).abs().max((b as f32-15.5).abs())>k.raio||c as f32-16.>k.teto{continue}d[j]=e;q.push((Reverse((e*1024.)as u32),j))}}}}}
  for i in 0..d.len(){if !feito[i]||n>k.vol&&d[i].is_infinite(){d[i]=f32::INFINITY}}d}
