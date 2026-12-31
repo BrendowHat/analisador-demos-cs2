@@ -103,6 +103,9 @@ impl Mapa{
    if tipo==2&&e.b>b&&e.chao{let _=ant;return Fim{p:e.p,t,b:b,ok:true}}
    if e.parou&&(tipo==0||tipo==2){return Fim{p:e.p,t,b:e.b-1,ok:t>=1}}
    if e.p[2]< -4000.{return Fim::default()}}
+  // a molotov que estoura no ar joga o fogo no chão embaixo dela, até 128 unidades: vale o lugar do fogo. Mais alto que isso não pega fogo.
+  // Conferido em 567 molotovs paradas de profissionais que estouraram no ar: a altura vai até 124 e corta ali
+  if tipo==2{let c=[e.p[0],e.p[1],e.p[2]+10.];return match self.varre(c,[0.,0.,-138.],[1.;3],P){Some(h)=>Fim{p:[c[0],c[1],c[2]-138.*h.f+1.],t:n,b:e.b,ok:true},None=>Fim{p:e.p,t:n,b:e.b,ok:false}}}
   Fim{p:e.p,t:n,b:e.b,ok:tipo!=0}}
 }
 
@@ -172,7 +175,7 @@ static mut MAPA:Option<Mapa>=None;static mut CEL:Vec<[f32;3]>=Vec::new();static 
  #[no_mangle]pub unsafe extern "C" fn varrer(x:f32,y:f32,z:f32,a:f32,b:f32,c:f32,hx:f32,hz:f32,masc:u32)->u32{SAI.clear();match m().varre([x,y,z],[a,b,c],[hx,hx,hz],masc){Some(h)=>{SAI.extend([h.f,h.n[0],h.n[1],h.n[2],h.a as f32]);1}None=>0}}
  #[no_mangle]pub unsafe extern "C" fn encosta(x:f32,y:f32,z:f32)->u32{let(p,k)=m().encosta([x,y,z]);SAI.clear();SAI.extend(p);k}
  /// varre uma fatia de direções; cada acerto: yaw, pitch, técnica, força, queda xyz, tempo, quiques
- #[no_mangle]pub unsafe extern "C" fn busca(x:f32,y:f32,z:f32,tipo:u32,tec:u32,f:f32,y0:f32,y1:f32,passo:f32)->u32{GROSSO.set(true);SAI.clear();let cega= !ALVO.olho.is_empty();let gr=if cega{passo}else{passo*2.};let mut testa=|yaw:f32,pit:f32|->f32{let(k,q)=m().acerta([x,y,z],Arr{yaw,pit,tec,f},tipo,&ALVO);if k{SAI.extend([yaw,pit,tec as f32,f,q.p[0],q.p[1],q.p[2],q.t as f32/64.,q.b as f32]);0.}else if q.ok{Mapa::longe(q.p,&ALVO)}else{1e9}};
+ #[no_mangle]pub unsafe extern "C" fn busca(x:f32,y:f32,z:f32,tipo:u32,tec:u32,f:f32,y0:f32,y1:f32,passo:f32)->u32{GROSSO.set(true);SAI.clear();let cega= !ALVO.olho.is_empty();let gr=if cega{passo}else{passo*2.};let mut testa=|yaw:f32,pit:f32|->f32{let(k,q)=m().acerta([x,y,z],Arr{yaw,pit,tec,f},tipo,&ALVO);if k{SAI.extend([yaw,pit,tec as f32,f,q.p[0],q.p[1],q.p[2],q.t as f32/64.,q.b as f32]);0.}else if q.t>0{Mapa::longe(q.p,&ALVO)}else{1e9}};
   // passada larga; perto da área, testa também os vizinhos
   let mut pit=-88f32;while pit<=50.{let cy=1./pit.to_radians().cos().max(0.15);let mut yaw=y0;while yaw<y1{let d=testa(yaw,pit);if !cega&&d<260.{let e=passo;for(a,b)in[(1.,0.),(0.,1.),(1.,1.)]{testa(yaw+a*e*cy,pit+b*e);}}yaw+=gr*cy}pit+=gr}
   GROSSO.set(false);(SAI.len()/9)as u32}
