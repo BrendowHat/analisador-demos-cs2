@@ -20,7 +20,7 @@ const BIND=(()=>{
    ['Mapa',['Para cima','KeyW'],['Para baixo','KeyS'],['Para a esquerda','KeyA'],['Para a direita','KeyD'],['Aproximar','Equal'],['Afastar','Minus'],['Mapa inteiro','Digit0'],['Nomes','KeyN'],['Rastros','KeyR'],['Sons','KeyM']]],
   rep3:['Replay 3D',['Tempo e câmera',['Reproduzir ou pausar','Space'],['Voltar','ArrowLeft'],['Avançar','ArrowRight'],['Trocar a câmera','KeyC'],['Sons','KeyM'],['Ver a granada de novo','KeyR']],
    ['Câmera livre',['Para a frente','KeyW'],['Para trás','KeyS'],['Para a esquerda','KeyA'],['Para a direita','KeyD'],['Subir','KeyE'],['Descer','KeyQ'],['Mais rápido','ShiftLeft']]],
-  quadro:['Estratégias',['Quadro',['Assistir ou parar','Space'],['Mover','KeyV'],['Caminho','KeyC'],['Granada','KeyG'],['Texto','KeyT']]]};
+  quadro:['Mapa e estratégias',['Mapa 2D',['Assistir ou parar','Space'],['Selecionar','KeyV'],['Desenhar','KeyD'],['Granada','KeyG'],['Texto','KeyT'],['Achar lineup','KeyL'],['Apagar o que está marcado','Delete','Backspace']]]};
  const fab=g=>G[g].slice(1).flatMap(p=>p.slice(1).flatMap(l=>l.slice(1))),FAB=Object.fromEntries(Object.keys(G).map(g=>[g,new Set(fab(g))])),
   oQue=(g,s)=>{for(const p of G[g].slice(1))for(const l of p.slice(1))if(l.indexOf(s)>0)return l[0].split('.')[0]};
  // nome na tela de cada tecla de fábrica, como os textos do site escrevem
@@ -40,10 +40,10 @@ const BIND=(()=>{
  // textos fixos da página: [seletor, grupo]. data-f no kbd: tecla que não troca
  const FX=[];const pinta=()=>{for(const[q,g]of FX)for(const e of document.querySelectorAll(q+' kbd:not([data-f])')){e.dataset.t??=e.textContent;e.textContent=um(g,e.dataset.t)}for(const e of document.querySelectorAll('[data-so]')){const[g,s]=e.dataset.so.split(' ');e.hidden=!!B[g][s]}};
  const API={onde:null,preso:()=>!!document.pointerLockElement,livreRoda:()=>true,muda:null,t,k,textos(q,g){FX.push([q,g]);pinta()},abre,de};
- function mudou(){pinta();API.muda&&API.muda()}
+ function mudou(){pinta();API.muda&&API.muda();dispatchEvent(new Event('teclas'))}
  // ---------- a troca, antes de todo mundo
  // devolve a tecla de fábrica, '' se a tecla ficou sem função, ou null para deixar passar como veio
- function trad(P,x){const o=API.onde&&API.onde(P);if(!o)return null;const[g,f]=o,el=x&&x.target,vale=s=>!f||f.has(s);
+ function trad(P,x){const o=API.onde&&API.onde(P);if(!o)return null;const[g,f]=o,el=x&&x.composedPath()[0],vale=s=>!f||f.has(s);
   if(!API.preso()&&el&&el.closest){if(/^(Space|Enter)$/.test(P)&&el.closest('button,summary,a'))return null;if(/^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName)&&el.type!=='checkbox'&&(g!=='rep3'||/^Arrow/.test(P)))return null}
   for(const s in B[g])if(B[g][s][0]===P&&vale(s))return s;return B[g][P]&&vale(P)?'':null}
  const seg=new Map,MOD=/^(Control|Shift|Alt)/;
@@ -51,7 +51,7 @@ const BIND=(()=>{
   if(e.type==='keyup')seg.delete(P);if(s===null)return;const d=(n,v)=>Object.defineProperty(e,n,{value:v,configurable:true});
   d('code',s);d('key',s?key(s):'Unidentified');if(MOD.test(P))for(const m of['ctrlKey','shiftKey','altKey'])d(m,false);
   // o foco pode estar num botão, que só entende a tecla dele
-  if(s){d('target',document.body);e.preventDefault()}}
+  if(s){d('target',document.body);d('composedPath',()=>[document.body,document.documentElement,document,window]);e.preventDefault()}}
  addEventListener('keydown',e=>{if(!ouve)return troca(e);e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)ouviu(e.code,e.key)},true);
  addEventListener('keyup',e=>{if(e.code===mudo){mudo='';e.preventDefault();e.stopImmediatePropagation();return}troca(e)},true);addEventListener('blur',()=>seg.clear());
  // ---------- mouse: botão do meio, 4 e 5 e a roda viram tecla, só quando foram escolhidos

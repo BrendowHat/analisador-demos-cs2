@@ -1,12 +1,15 @@
-# monta estrategias.html na raiz do site. Rode dentro desta pasta: python3 monta.py
-import json,os,sys
-os.chdir(os.path.dirname(os.path.abspath(__file__)));sys.path.insert(0,'..');import menu
-R=lambda p:open(p,encoding='utf8').read();J=lambda o:json.dumps(o,ensure_ascii=False,separators=(',',':')).replace('</','<\\/')
-I=json.loads(R('../icones2.json'));h=menu.poe(R('estrategias.html'))
-# o desenho do mapa vem de mapas/ na hora; daqui só a escala, a altura do andar de baixo e se há desenho novo (nv)
-M={m:{**{k:v[k] for k in('x','y','s','z','nv') if k in v},**({'low':1} if 'low' in v else {})} for m,v in json.loads(R('../radares.json')).items()}
-S={m:{'T':v['T'],'C':v['CT']} for m,v in json.loads(R('../busca/mapa_fiel/spawns.json')).items()}
-v=I['smokegrenade'];smk=f'<svg class="ig" aria-hidden="true" height="21" viewBox="0 0 {v[0]} 32"><path d="{v[1]}"/></svg>'
-for a,b in(('FONTES',R('../fontes.css')),('MAPAS',J(M)),('SPAWN',J(S)),('ICONES',J({k:I[k] for k in('smokegrenade','flashbang','molotov','hegrenade')})),('SMOKE',smk),('QUADRO',R('../teclas.js')+R('quadro.js'))):
-    assert h.count(f'@@{a}@@')==1,a;h=h.replace(f'@@{a}@@',b)
-open('../../estrategias.html','w',encoding='utf8').write(h);print(len(h)/1e3,'KB')
+# junta quadro.html e quadro.js em busca/quadro.js, que o lineups.html baixa quando o mapa 2D abre, e acerta o ?v= em busca.js e lineups.html. Rode: python3 fonte/estrategias/monta.py
+import hashlib,json,os,re
+os.chdir(os.path.dirname(os.path.abspath(__file__)))
+R=lambda p:open(p,encoding='utf8').read()
+def G(p,t):open(p,'w',encoding='utf8').write(t)
+v=json.loads(R('../icones2.json'))['smokegrenade'];h=R('quadro.html');assert h.count('@@SMOKE@@')==1
+h=h.replace('@@SMOKE@@',f'<svg class="ig" aria-hidden="true" height="21" viewBox="0 0 {v[0]} 32"><path d="{v[1]}"/></svg>')
+st,h=h.split('<!-- no mapa -->');mp,sd=h.split('<!-- painel -->');J=lambda t:json.dumps(t.strip(),ensure_ascii=False)
+s=f"'use strict';window.QUADRO=(QB,QS)=>{{const ST={J(st)};QB.attachShadow({{mode:'open'}}).innerHTML=ST+{J(mp)};QS.attachShadow({{mode:'open'}}).innerHTML=ST+{J(sd)};\n"+R('quadro.js')+'};\n'
+G('../../busca/quadro.js',s);n=hashlib.sha256(s.encode()).hexdigest()[:8]
+for p in('../busca/busca.js','../../lineups.html'):
+    t,k=re.subn(r"busca/quadro\.js\?v=\w+",'busca/quadro.js?v='+n,R(p));assert k==1,(p,k);G(p,t)
+# os links da primeira versão, que era uma página separada, continuam valendo
+G('../../estrategias.html','<!DOCTYPE html><html lang="pt-BR"><meta charset="utf-8"><title>Estratégias</title><script>{const q=new URLSearchParams(location.search);location.replace("lineups.html?"+q+location.hash.replace(/^#e=/,"#q="))}</script><p><a href="lineups.html">Abrir Estratégias</a></p></html>\n')
+print(len(s)/1e3,'KB',n)
