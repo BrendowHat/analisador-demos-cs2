@@ -452,7 +452,7 @@ const TQ=1/64,cmT=u=>{const c=u*1.905;return c<100?`${Math.round(c)} cm`:`${num(
 // resultado da última jogada, em cima do 3D
 function painelR(){const T=TN,e=$('rz');if(!T||!T.msg&&!T.res){e.hidden=true;return}T.mt=T.t;e.hidden=false;$('rzm').className=T.bom===null?'':T.bom?'ok':'di';$('rzm').innerHTML=T.msg;$('rzd').innerHTML=T.dica;$('rzd').hidden=!T.dica;$('rzl').innerHTML=(T.res||[]).map(([i,r])=>`<li><b>${nomeB(i)}</b> <span class="${bomR(r,BN()[i])}">${txR(r)}</span></li>`).join('')+(T.voce?`<li><b>Você</b> <span class="di">${txCega(T.voce)}</span></li>`:'')+SALA.linhasR(T);$('rzl').hidden=!$('rzl').innerHTML;$('rzn').textContent=T.r&&T.n>1?`${T.ok} de ${T.n} no alvo${T.seg>1?`, ${T.seg} seguidas`:''}`:'';$('rzn').hidden=!$('rzn').textContent;$('rzs').hidden=!!T.r||!T.ult;$('rzs').innerHTML='Salvar esta jogada'+tecla('K')}
 // voar para olhar o mapa
-function voaT(T,y){const a=P3.pit*rad,f=(tec3.has('KeyW')?1:0)-(tec3.has('KeyS')?1:0),l=(tec3.has('KeyD')?1:0)-(tec3.has('KeyA')?1:0),b=(tec3.has('Space')?1:0)-(tec3.has('KeyC')||tec3.has('ControlLeft')?1:0),d=[f*Math.cos(a)*Math.cos(y)+l*Math.sin(y),f*Math.cos(a)*Math.sin(y)-l*Math.cos(y),-f*Math.sin(a)+b],n=Math.hypot(...d),s=(tec3.has('ShiftLeft')?1500:650)*TQ;if(n)P3.p=P3.p.map((c,i)=>c+d[i]/n*s);T.v=[0,0,0];T.ag=T.ro=T.vo=0;T.fd=false;T.quer=false;P3.ch=false}
+function voaT(T,y){const a=P3.pit*rad,f=(tec3.has('KeyW')?1:0)-(tec3.has('KeyS')?1:0),l=(tec3.has('KeyD')?1:0)-(tec3.has('KeyA')?1:0),b=(tec3.has('Space')?1:0)-(tec3.has('KeyC')||tec3.has('ControlLeft')?1:0),d=[f*Math.cos(a)*Math.cos(y)+l*Math.sin(y),f*Math.cos(a)*Math.sin(y)-l*Math.cos(y),-f*Math.sin(a)+b],n=Math.hypot(...d),s=(tec3.has('ShiftLeft')?1500:650)*TQ;if(n)P3.p=P3.p.map((c,i)=>c+d[i]/n*s);T.v=[0,0,0];T.ag=T.ro=T.vo=0;T.fd=false;T.quer=false;T.esc=null;T.andou=false;P3.ch=false}
 // agachar e levantar: a caixa muda de 72 para 54. No ar os pés sobem 9, como no jogo, e só levanta se couber
 // medido passo a passo em demos de campeonato: apertar ou soltar tira 2 da rapidez (8, volta 3 por segundo), descer leva 0,2 s e levantar 0,17 s.
 // A velocidade máxima cai junto com a altura, mas quem está saindo do agachado só ganha embalo depois de ficar em pé
@@ -462,10 +462,32 @@ function passoAg(T,ab){const p=P3.p,q=(h,dz)=>W.varrer(p[0],p[1],p[2]+h,0,0,dz,1
  if(ab!==T.abA){T.abA=ab;r=Math.max(0,r-2)}const lu=T.lu||(T.lu=[p[0],p[1]]);r=Math.min(8,r+(r<8&&(T.ag<=0||T.ag>=1)&&(p[0]-lu[0])**2+(p[1]-lu[1])**2>4096?9:3)*TQ);if(r>=8)T.lu=[p[0],p[1]];T.rag=r;
  if(ab&&r>=1.5&&(T.fd||T.t-T.ld>=25.6)){if(T.ag<1){T.ag=P3.ch?Math.min(1,T.ag+.8*r*TQ):1;if(T.ag===1){T.fd=true;T.ld=T.t;if(!P3.ch)ar(9)}}}
  else if(T.ag>0){const h=T.fd?27:36;if(q(h,72-2*h+.01)||!P3.ch&&q(h,-9)){if(T.fd)T.ag=1}else if(P3.ch){T.ag=Math.max(0,T.ag-Math.max(1.5,r)*TQ);if(T.ag<=.75)T.fd=false}else{T.ag=0;T.fd=false;ar(-9)}}}
+// ---------- escadas de mão, com as regras do server.dll de 12/2026 e o lugar que elas têm nos mapas do CS2. Dust2, Ancient e Anubis não têm nenhuma; na Inferno ninguém usa escada numa partida inteira
+// cada uma: pé (x, y) de um lado e do outro, z de baixo, z de cima e quanto o alto está deslocado
+const ESCADAS={de_nuke:[[-523,-1136,-523,-1160,-400,-155.32,0,0],[-240,-1194.98,-216,-1194.98,-251,-155.32,0,0],[423,-1447,423,-1423,-580,-402,0,0],[233,-836,233,-860,-399,-288,0,0],[233,-836,233,-860,-284,-56,0,0],[1130,-456,1130,-432,-393,-126,0,0]],de_mirage:[[156,-1952,156,-1992,-168,-8,8,0],[-980,-216,-1012,-216,-168,-32,0,0]],de_train:[[-354.12,-1559.5,-354.12,-1536.5,-316,-174.75,0,0],[1.5,-1536,1.5,-1559,-308,-179,0,0],[480,-1558.99,480,-1535.99,-307.5,-179,0,0],[620.57,-1767,620.57,-1743,-271,-168.82,0,0],[-278,-1022,-278,-1048,-318,-195,-0,-0],[113,-1048,113,-1022,-317,-170,0,0],[816.5,-1047.5,816.5,-1024.5,-302,-175,0,0],[321.68,-1024.5,321.68,-1047.5,-308,-174.78,0,0],[-356.03,203.41,-349.82,180.23,-180,-40,0,0],[121.56,306.53,115.34,329.71,-180,-40,0,0],[311.5,478,311.5,456,-181,-36,0,0]],de_overpass:[[-1694,-1995,-1694,-1973,100,388,0,0]],de_vertigo:[[-1264,-706,-1240,-706,11496,11786,0,0]],de_cache:[[-103,1080.5,-73,1080.5,1711,1871.5,0,0]]};
+// a caixa do jogador andando d até encostar numa escada: normal de onde bateu, ou nada
+function naEsc(p,d){const h=[16,16,TN.fd?27:36],c=[p[0],p[1],p[2]+h[2]];let R=null;for(const[x,y,X,Y,z,Z,i,j]of ESCADAS[MAPA]||[]){const V=[[x,y,z],[X,Y,z],[X+i,Y+j,Z],[x+i,y+j,Z]],a=[X-x,Y-y,0],b=[i,j,Z-z],cr=(u,v)=>[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],E=[[1,0,0],[0,1,0],[0,0,1]],q=cr(a,b),nq=Math.hypot(...q);/* só a face da frente conta, como no jogo */if(q[0]*d[0]+q[1]*d[1]+q[2]*d[2]>=0)continue;let t0=-1e9,t1=1,n=null,ok=true;
+  for(const e of[q,...E,...E.flatMap(u=>[cr(u,a),cr(u,b)])]){const l=Math.hypot(...e);if(l<1e-6)continue;const u=e.map(v=>v/l),f=v=>v[0]*u[0]+v[1]*u[1]+v[2]*u[2],r=h[0]*Math.abs(u[0])+h[1]*Math.abs(u[1])+h[2]*Math.abs(u[2]),s=f(c),v=f(d),W=V.map(f),lo=Math.min(...W)-r-s,hi=Math.max(...W)+r-s;if(Math.abs(v)<1e-9){if(lo>0||hi<0){ok=false;break}continue}const A=Math.min(lo/v,hi/v),B=Math.max(lo/v,hi/v);if(A>t0+1e-6){t0=A;n=u.map(w=>v>0?-w:w)}t1=Math.min(t1,B);if(t0>t1){ok=false;break}}
+  if(!ok||t0>1||t1<0)continue;if(t0<0)n=q.map(v=>v/nq);if(!R||t0<R.f)R={f:Math.max(0,t0),n}}return R}
+// segura, sobe, desce ou larga a escada. Devolve true quando o passo é da escada e já deixa a velocidade pronta
+function escada(T,f,l,dev){const v=T.v,p=P3.p,y=P3.yaw*rad,a=P3.pit*rad,F=[Math.cos(a)*Math.cos(y),Math.cos(a)*Math.sin(y),-Math.sin(a)],D=[Math.sin(y),-Math.cos(y),0],era=!!T.esc;let w=null,h=null;
+ if(era)w=T.esc.map(c=>-c*10);else if(f||l){w=F.map((c,i)=>c*f+D[i]*l);const m=Math.hypot(...w);w=w.map(c=>c/m*2)}
+ if(w)h=naEsc(p,w);
+ // saiu andando pela beirada, de costas para a escada: o jogo procura atrás e 6 abaixo dos pés, e agarra
+ if(!h&&!era&&T.andou&&!P3.ch&&v[2]<=0&&v[2]>-50&&Math.hypot(v[0],v[1])>0){const m=Math.hypot(...v),b=[p[0],p[1],p[2]-6],e=p.map((c,i)=>c-v[i]/m*24),d=e.map((c,i)=>c-b[i]);h=naEsc(b,d);if(h&&(h.n[2]>.99||h.f<=0))h=null;if(h){v[0]=v[1]=v[2]=0;const s=caixa(b,d);if(!s)P3.p=e;else if(s.f>0)P3.p=anda3(b,d,s.f)}}
+ if(!h){T.esc=null;return false}
+ if(!era)T.larga=T.t+12.8;const n=T.esc=h.n;
+ // pular larga a escada e empurra para longe dela, menos nos primeiros 0,2 s
+ if(tec3.has('Space')||T.quer){if(T.t<T.larga){T.quer=false;return true}T.esc=null;T.quer=T.quer&&P3.ch;v[0]=n[0]*270;v[1]=n[1]*270;v[2]=n[2]*270;return false}
+ if(!f&&!l){v[0]=v[1]=v[2]=0;return true}
+ const s=dev?68:200,u=F.map((c,i)=>(c*f+D[i]*l)*s),dt=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],m=Math.hypot(n[0],n[1])||1,L=[-n[1]/m,n[0]/m,0],C=[n[1]*L[2]-n[2]*L[1],n[2]*L[0]-n[0]*L[2],n[0]*L[1]-n[1]*L[0]],k=dt(u,n),lat=u.map((c,i)=>c-n[i]*k),z=dt(C,lat),q=dt(L,lat),g=Math.hypot(q,k)||1;
+ // olhando de frente para a escada, o lado anda só um quinto. No chão, quem se afasta sai a 200
+ const am=k/g<-.707?.2:1;for(let i=0;i<3;i++)v[i]=(C[i]*z+L[i]*q*am-C[i]*k)*.78+(P3.ch&&k>0?n[i]*200:0);return true}
 const olhaZ=T=>64.06+T.vo+T.ro-T.bx,rumo=(a,b)=>a+Math.max(-90*TQ,Math.min(90*TQ,b-a)),assenta=T=>{T.ro=rumo(T.ro,0);T.vo=rumo(T.vo,-18.01*T.ag-T.ro)};
 // um passo do jogo
 function passoT(){const T=TN,v=T.v,y=P3.yaw*rad;T.t++;if(REC)gravaP();SALA.passo(T);T.ant=[...P3.p];T.oa=[olhaZ(T),T.ro-T.bx,T.ag];{const a=P3.ch&&!P3.voa?W.desce(...P3.p):0;T.bx+=(a-T.bx)*.3;if(Math.abs(a-T.bx)<.02)T.bx=a}if(P3.voa){voaT(T,y);return}const f=(tec3.has('KeyW')?1:0)-(tec3.has('KeyS')?1:0),l=(tec3.has('KeyD')?1:0)-(tec3.has('KeyA')?1:0),n=Math.hypot(f,l),ab=tec3.has('KeyC')||tec3.has('ControlLeft');const ag0=T.ag;passoAg(T,ab);
- const V0=EU.vel(),dv=tec3.has('ShiftLeft'),fo=(1-T.st/100)**2,mx=V0*(ab||ag0>0?1-.66*ag0:dv?.52:1)*fo,w=n?[(f*Math.cos(y)+l*Math.sin(y))/n,(f*Math.sin(y)-l*Math.cos(y))/n]:[0,0];
+ const dv=tec3.has('ShiftLeft'),V0=EU.vel();if(escada(T,f,l,ab||dv)){const no=P3.ch;T.st=Math.max(0,T.st-60*TQ);T.andou=false;const sz=v[2];/* o primeiro passo saindo do chão ainda não sobe */if(P3.ch)v[2]=0;voaP(v);if(sz>0)P3.ch=false;P3.v[2]=0;assenta(T);EU.passo(T,no,0)}else{const an=P3.ch&&!T.quer;
+ const fo=(1-T.st/100)**2,mx=V0*(ab||ag0>0?1-.66*ag0:dv?.52:1)*fo,w=n?[(f*Math.cos(y)+l*Math.sin(y))/n,(f*Math.sin(y)-l*Math.cos(y))/n]:[0,0];
  T.st=Math.max(0,T.st-60*TQ);if(T.quer&&P3.ch){T.pulo=T.t;T.chaoZ=P3.p[2];T.pa=T.fd;T.saiu=[...P3.p];v[2]=301.993*(1-T.st/100);T.st=Math.min(80,T.st+24.16);const s=Math.hypot(v[0],v[1])/(V0*1.1);if(s>1){v[0]/=s;v[1]/=s}T.vp=[v[0],v[1]];P3.ch=false}T.quer=false;
  if(P3.ch){const s=Math.hypot(v[0],v[1]);if(s>0){const q=Math.max(0,s-Math.max(80,s)*5.2*TQ)/s;v[0]*=q;v[1]*=q}v[2]=0}else v[2]-=400*TQ;
  if(n){const c=v[0]*w[0]+v[1]*w[1],falta=(P3.ch?mx:Math.min(30,mx))-c;if(falta>0){const a=Math.min(falta,P3.ch?5.5*TQ*(ab||ag0>0?85:dv?130:EU.arma()?V0:245):12*mx*TQ);v[0]+=w[0]*a;v[1]+=w[1]*a}}
@@ -473,7 +495,7 @@ function passoT(){const T=TN,v=T.v,y=P3.yaw*rad;T.t++;if(REC)gravaP();SALA.passo
  if(P3.ch&&fo<1){const s=Math.hypot(v[0],v[1]),m=V0*fo;if(s>m){v[0]*=m/s;v[1]*=m/s}}
  const p=P3.p,no=P3.ch,vz=v[2];if(no){move([v[0]*TQ,v[1]*TQ]);const r=Math.hypot(P3.p[0]-p[0],P3.p[1]-p[1])*64,s=Math.hypot(v[0],v[1]);if(s>1&&r<s-.5){v[0]=(P3.p[0]-p[0])*64;v[1]=(P3.p[1]-p[1])*64}}else voaP(v);
  if(P3.ch&&!no&&vz<-60)T.st=Math.min(80,T.st-vz*.05);if(P3.ch)v[2]=0;else v[2]-=400*TQ;P3.v[2]=0;if(P3.p[2]<MP.zf[0]-600){P3.p=[...LUG[MAPA].nasc[0]];P3.p[2]+=4;v[0]=v[1]=v[2]=0}
- assenta(T);EU.passo(T,no,vz);
+ T.andou=an;assenta(T);EU.passo(T,no,vz)}
  // botão solto: espera os 7 passos; se o pulo veio logo depois de soltar, espera mais um pouco, como no jogo
  if(T.solta>0){const dep=T.pulo>T.solta&&T.pulo<=T.solta+7;if(T.t>=T.solta+(dep?13:7))jogaT(dep||T.pulo<=T.solta&&T.solta-T.pulo<=10&&!P3.ch)}}
 function mao(trava,q,f){const T=TN,v=q||T.v,p=P3.p,ab=P3.ch?T.fd:T.pa,o=trava?[p[0],p[1],P3.ch?p[2]+(ab?72.2:89.88):T.chaoZ+(ab?72.2:89.88)]:[p[0],p[1],p[2]+olhaZ(T)],vz=trava?(ab?221.914:218.79):v[2],n=(T.arg=(T.argx=[...o,v[0],v[1],vz,P3.yaw,P3.pit,f]).map(x=>+x.toFixed(4)),W.arremessa(...o,v[0],v[1],vz,TP[k],P3.yaw,P3.pit,f)),c=sai(n*3),P=[];for(let i=0;i<n;i++)P.push([c[i*3],c[i*3+1],c[i*3+2]]);return P}
