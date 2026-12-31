@@ -15,6 +15,7 @@ const BIND=(()=>{
    ['Lineups',['Próximo','ArrowRight','ArrowDown'],['Anterior','ArrowLeft','ArrowUp'],['Marcar e desmarcar','KeyX'],['Ir ao lugar','KeyT'],['Voltar para onde estava','Home'],['Assistir','KeyQ'],['Só parado','Numpad1'],['Só andando','Numpad2'],['Só correndo','Numpad3'],['Só sem pulo','Numpad4'],['Só com pulo','Numpad5'],['Só W no pulo','Numpad6']],
    ['Guardar',['Salvar','KeyK'],['Listas','Equal'],['Pôr no pacote','KeyP'],['Testar no CS2','KeyO'],['Copiar setpos','KeyI']],
    ['Bonecos',['Pôr um boneco','KeyB'],['Gravar um que copia você','Digit9'],['Menu dos bonecos','Minus'],['Melhor granada contra ele','KeyJ']],
+   ['Em grupo',['Mostrar o lineup, ou ir ao que mostraram','F2'],['Marcar um ponto','F3'],['Contagem da execução','F4'],['Rever a execução','F6']],
    ['Tela',['Câmera. Na mira do boneco, troca CT e TR','KeyV'],['Ajudas. Na mira do boneco, colete','KeyH'],['Mira de alinhamento','KeyL'],['Detalhe do 3D. Na mira do boneco, olhar para mim','KeyN'],['Mapa ou 3D','KeyM'],['Tela cheia','KeyY'],['Lista de atalhos','KeyZ']]],
   rep2:['Replay 2D',['Tempo',['Reproduzir ou pausar','Space'],['Voltar 5 segundos','ArrowLeft'],['Avançar 5 segundos','ArrowRight'],['Lance anterior','Comma'],['Próximo lance','Period'],['Round anterior','ArrowUp'],['Próximo round','ArrowDown']],
    ['Mapa',['Para cima','KeyW'],['Para baixo','KeyS'],['Para a esquerda','KeyA'],['Para a direita','KeyD'],['Aproximar','Equal'],['Afastar','Minus'],['Mapa inteiro','Digit0'],['Nomes','KeyN'],['Rastros','KeyR'],['Sons','KeyM']]],

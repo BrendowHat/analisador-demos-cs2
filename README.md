@@ -25,7 +25,8 @@ O site é o `index.html`, gerado a partir da pasta `fonte`:
 - `janelas.js`: janelas soltas por cima da partida (mover, mudar o tamanho, guardar o lugar). A tela do jogador, o mapa 2D e as mortes usam isso em `tela.js` (`D3`)
 - `teclas.js`: troca de teclas, no início e nos Lineups. Os comandos continuam lendo a tecla de fábrica; este arquivo traduz a tecla apertada. Atalho novo entra na lista `G` dele
 - `icones2.json`: ícones de armas e granadas, do CS2
-- `busca/sala.js`: treino 3D em dupla. Os dois navegadores se ligam direto (WebRTC) e o servidor público do [PeerJS](https://peerjs.com) só apresenta um ao outro, com a biblioteca dele (`busca/peerjs.min.js`, licença MIT em `fonte/busca/LICENSE-peerjs`). Vai o corpo, o que a mão faz e a conta de cada arremesso; o voo, a smoke e o fogo são calculados iguais nos dois lados. Se mudar o formato das mensagens, suba `VER`
+- `busca/sala.js`: treino em grupo, até 5 pessoas. Os navegadores se ligam direto, cada um com todos os outros (WebRTC), e o servidor público do [PeerJS](https://peerjs.com) só apresenta cada par, com a biblioteca dele (`busca/peerjs.min.js`, licença MIT em `fonte/busca/LICENSE-peerjs`). Vai o corpo, o que a mão faz e a conta de cada arremesso; o voo, a smoke e o fogo são calculados iguais em todos. Bang, HE e fogo quem conta é quem levou; tiro e faca, quem deu. Outras telas usam a mesma ligação por `SALA.canal`. Se mudar o formato das mensagens, suba `VER`
+- `busca/equipe.js`: o que a sala faz junta: bonecos iguais para todos, mostrar um lineup, marcar um ponto e a execução em equipe com contagem e replay
 - `tatica.js`: leitura tática dos rounds, por regras fixas
 - `estat.js`: estatísticas dos jogadores
 - `guia.js`: combos de granadas e treinos no formato de anotações do CS2
