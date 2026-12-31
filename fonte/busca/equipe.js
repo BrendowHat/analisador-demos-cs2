@@ -35,7 +35,7 @@ const EQP=(()=>{
  let AC=null;function apito(f,d){if(!EU.cfg.som)return;try{AC=AC||new AudioContext;if(AC.state!=='running'){AC.resume();return}const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.13,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d+.02)}catch(e){}}
  // ---------- execução em equipe. X: {n, by, nome, g: [{e, t}], d: de quem é cada uma}. C: a contagem {t0: o zero, no meu relógio, r: por granada, a jogada que saiu, tudo: todas as jogadas, qd: por vaga, os quadros de cada corpo}. F: o resultado
  let X=null,C=null,F=null,nX=0;const daSala=()=>[SALA.eu,...SALA.gente().map(p=>p.id)].sort(),minhas=()=>X?X.g.map((g,i)=>[g,i]).filter(([,i])=>X.d[i]===SALA.eu):[],mandaX=l=>manda({t:'ex',n:X.n,by:X.by,o:packX(X),d:X.d},l),mudaX=()=>{X.n=++nX;X.by=SALA.eu;mandaX();painel()},poeX=x=>{X=x;C=F=null;painel()};
- function monta(x){if(!SALA.on)return;if(GX)fimG();const g=JSON.parse(JSON.stringify(x.g)),V=daSala(),i=Math.max(0,V.indexOf(SALA.eu));poeX({n:0,by:'',nome:x.nome,g,d:g.map((_,j)=>V[(i+j)%V.length])});mudaX();if(vista!=='3d')poeVista('3d');aviso('Execução na tela de todos. Cada um vai para o seu lugar e alguém aperta F4.');vaiMinha(0)}
+ function monta(x){if(!SALA.on)return;if(GX)fimG();const g=JSON.parse(JSON.stringify(x.g)),V=daSala(),i=Math.max(0,V.indexOf(SALA.eu));poeX({n:0,by:'',nome:x.nome,g,d:g.map((_,j)=>V[(i+j)%V.length])});mudaX();if(vista!=='3d')poeVista('3d');aviso('Execução na tela de todos. Cada um vai para o seu lugar e alguém aperta '+BIND.t('jogo','F4')+'.');vaiMinha(0)}
  // minha granada de número j na ordem em que saem
  const ordem=()=>minhas().sort((a,b)=>a[0].t-b[0].t),vaiMinha=j=>{const m=ordem()[j];if(m)abreL(m[0].e)};
  function pega(i){X.d[i]=X.d[i]===SALA.eu?null:SALA.eu;mudaX();if(X.d[i]===SALA.eu)abreL(X.g[i].e)}
@@ -57,7 +57,7 @@ const EQP=(()=>{
   const um={p,yaw,pit:mx(5),v:par?[0,0]:[mx(8),mx(9)],ag,ar:!!x[7]&&!par,cego:0,morto:-1,lado:ld,k:kA,ac,vazia:ut>=0&&ut<.95,h:x[7]?()=>alturaB(p):null},an=G3.anda&&G3.anda(S,um,da);o.corpos.push({m:'boneco',an,p,yaw,lado:ld,cor:COLR[ld],sz:ag>.5?.75:1,br:0,h:0})}}
  // ---------- tela: o painel da execução à direita e a contagem no meio
  function painel(){const e=$('eqp'),on=!!X&&SALA.on;e.hidden=!on||vista!=='3d';if(!on)return;const fim=!!F&&F.n===X.n;$('eqh').textContent=X.nome;$('eql').innerHTML=X.g.map((g,i)=>{const l=X.d[i],[a,c]=fim?linhaF(i):[`solta em ${num(g.t)} s`,''],meu=l===SALA.eu;return`<li${meu?' class="eu"':''}><button type="button" data-i="${i}"${fim||C?' disabled':''} title="${meu?'Deixar para outro':'Ficar com esta'}">${ic(IG[g.e.k],20,KC[g.e.k])}<b>${E(g.e.nome)}</b><span><i style="color:${l?SALA.corDe(l):'#ff9676'}">${l&&(meu||SALA.nomeDe(l))?E(SALA.nomeDe(l)):'Sem ninguém'}</i> <em class="${c}">${a}</em></span></button></li>`}).join('');
-  $('eqb').innerHTML=`<button type="button" class="pri" data-e="conta">${C?'Parar':fim?'De novo':'Contar'}<kbd>F4</kbd></button>${fim&&F.tudo.length?'<button type="button" data-e="rever">Rever<kbd>F6</kbd></button>':''}`}
+  $('eqb').innerHTML=`<button type="button" class="pri" data-e="conta">${C?'Parar':fim?'De novo':'Contar'}${BIND.k('jogo','F4')}</button>${fim&&F.tudo.length?'<button type="button" data-e="rever">Rever'+BIND.k('jogo','F6')+'</button>':''}`}
  $('eql').onclick=e=>{const b=e.target.closest('[data-i]');if(b)pega(+b.dataset.i)};$('eqb').onclick=e=>{const b=e.target.closest('[data-e]');if(b)(b.dataset.e==='conta'?f4:rever)()};$('eqx').onclick=()=>{fecha(1);aviso('Execução fechada para todos.')};$('cvb').onclick=()=>f2();$('cvx').onclick=()=>poeC(null);
  const poeN=(t,s,c)=>{const e=$('ctg');e.hidden=!t;if(!t)return;txt($('ctn'),t);txt($('cts'),s||'');if(e.className!==c)e.className=c};
  // a cada quadro do 3D
@@ -77,4 +77,5 @@ const EQP=(()=>{
   sozinho:semeia,mapa(m,seg){X=C=F=null;PI=[];poeC(null);if(!seg){semeia();const b=tudoB();if(b)manda(b)}painel()},mudou(){painel();if(passo===4&&W)listaSV()},
   // saiu da sala: voltam os bonecos deste navegador
   fim(){X=C=F=CV=LU=null;PI=[];const meus=SALA.dono;BX={};$('cv').hidden=true;if(!meus){try{BNS=JSON.parse(localStorage.getItem('bonecos')||'{}')}catch(e){BNS={}}BA=0;limpaR();if(W){mexeB(1);mostra()}}painel();poeN('')}});
+ addEventListener('teclas',painel);
  return{bonecos,fereu,f2,f4,rever,marca,julgou,jogada,quadroDe,corposR,quadro,monta,manda:mandaL,pontos:vivos,fora3D(){poeN('');$('pis').replaceChildren();$('eqp').hidden=true},volta3D:painel,get X(){return X},get C(){return C},get F(){return F},get BX(){return BX},get CV(){return CV}}})();
