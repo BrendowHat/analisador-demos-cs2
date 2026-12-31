@@ -1,130 +1,179 @@
-// Quadro de estratégias no mapa 2D. Uma estratégia tem passos; cada passo guarda onde os jogadores começam, o caminho deles, granadas, riscos e textos.
-// Tudo em coordenadas do CS2, no localStorage 'estrategias' ({mapa:[estratégia]}). As granadas salvas vêm de 'salvas' e 'listas', dos Lineups.
-const $=i=>document.getElementById(i),E=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),pl=(n,a,b)=>`${n} ${n===1?a:b}`;
-const le=(k,v)=>{try{return JSON.parse(localStorage.getItem(k))||v}catch(e){return v}},poe=(k,v)=>{try{localStorage.setItem(k,typeof v==='string'?v:JSON.stringify(v));return true}catch(e){return false}},copia=o=>JSON.parse(JSON.stringify(o));
-const nomeM=m=>m.slice(3).replace(/^./,c=>c.toUpperCase()),ic=(q,al,cor)=>`<svg class="ig" aria-hidden="true" width="${Math.round(ICONES[q][0]*al/32)}" height="${al}" viewBox="0 0 ${ICONES[q][0]} 32"${cor?` style="color:${cor}"`:''}><path d="${ICONES[q][1]}"/></svg>`;
+// O mapa 2D como base: selecionar, desenhar, pôr granada e texto, e daqui ir achar lineup. Vale quando o passo dos Lineups é 0.
+// O que se põe no mapa fica numa estratégia, em passos; cada passo guarda onde os jogadores começam, o caminho deles, granadas, setas e textos.
+// Tudo em coordenadas do CS2, no localStorage 'estrategias' ({mapa:[estratégia]}). As granadas salvas vêm de 'salvas' e 'listas'.
+// Desenha no mesmo canvas dos Lineups, por cima do mapa e dos bonecos. As ferramentas e o painel vivem em shadow roots, para os nomes e o estilo não baterem com os da página.
+const rb=QB.shadowRoot,rs=QS.shadowRoot,$=i=>rb.getElementById(i)||rs.getElementById(i),ativo=()=>rb.activeElement||rs.activeElement,cv=document.getElementById('c2'),x=cv.getContext('2d'),M=(...p)=>M2(...p).map(Math.round),E=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),pl=(n,a,b)=>`${n} ${n===1?a:b}`;
+const le=(k,v)=>{try{return JSON.parse(localStorage.getItem(k))||v}catch(e){return v}},poe=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}},copia=o=>JSON.parse(JSON.stringify(o));
+const ic=(q,al,cor)=>`<svg class="ig" aria-hidden="true" width="${Math.round(ICONES[q][0]*al/32)}" height="${al}" viewBox="0 0 ${ICONES[q][0]} 32"${cor?` style="color:${cor}"`:''}><path d="${ICONES[q][1]}"/></svg>`;
 const K={smoke:'Smoke',flash:'Bang',fire:'Molotov',he:'HE'},IG={smoke:'smokegrenade',flash:'flashbang',fire:'molotov',he:'hegrenade'},KC={smoke:'#fff',flash:'#ffe25a',fire:'#ff7a3a',he:'#96e646'},RAIO={smoke:144,fire:120,flash:0,he:0};
 // as cinco cores de companheiro do CS2 no seu time; o adversário inteiro com a cor do lado
-const COR5=['#f2e14a','#b77cf0','#3fc48a','#6db7ff','#ff9a3d'],LADO={T:['TR','#f0562a'],C:['CT','#2a7fe0']},J5=[1,2,3,4,5];
+const COR5=['#f2e14a','#b77cf0','#3fc48a','#6db7ff','#ff9a3d'],LADO={T:['TR','#f0562a'],C:['CT','#2a7fe0']},J5=[1,2,3,4,5],CORA='#69e573';
 const MAXP=20,MAXI=60,VEL=500;
-let MAPA='',MP=null,BM=[],EST=[],e=null,rec=false,pi=0,lvl=0,fer='mover',gk='smoke',sel=null,feito=[],refeito=[],aba='minhas',lista='',ML=null,nC=0,play=null;
-let toT=0;function aviso(t,f,r='Desfazer'){$('tx').textContent=t;$('tu').hidden=!f;$('tu').textContent=r;$('tu').onclick=()=>{$('toast').classList.remove('on');f()};$('toast').classList.add('on');clearTimeout(toT);toT=setTimeout(()=>$('toast').classList.remove('on'),f?7000:4000)}
+let EST=[],e=null,pi=0,fer='mover',gk='smoke',sel=null,feito=[],refeito=[],aba='minhas',lista='',play=null,mapaA='';
 
-// ---------- o que entra de fora (link, navegador) passa por aqui; o que não presta é jogado fora
+// ---------- o que entra de fora (link, navegador, amigo) passa por aqui; o que não presta é jogado fora
 const N=v=>{v=Math.round(+v);if(!Number.isFinite(v)||Math.abs(v)>2e4)throw 0;return v},P2=q=>[N(q[0]),N(q[1])],P3=q=>[N(q[0]),N(q[1]),q[2]?1:0],T=(s,n)=>String(s??'').slice(0,n),lin=L=>L.slice(0,400).map(P2),L=(v,n)=>Array.isArray(v)?v.slice(0,n):[];
-const novoId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-function limpa(o){try{const n={},p=L(o.p,MAXP).map(q=>{const j={};for(const s of'TC')for(const i of J5){const v=q.j&&q.j[s+i];if(v)j[s+i]={q:P3(v.q),c:lin(L(v.c,400))}}
- return{nota:T(q.nota,600),j,g:L(q.g,MAXI).filter(g=>K[g.k]).map(g=>({k:g.k,q:P3(g.q),de:g.de?P3(g.de):null,nome:T(g.nome,90),l:/^[\w-]{1,3000}$/.test(g.l||'')?g.l:'',ja:g.ja?1:0})),d:L(q.d,MAXI).map(d=>({n:d.n?1:0,c:lin(d.c)})).filter(d=>d.c.length>1),t:L(q.t,MAXI).map(t=>({q:P3(t.q),s:T(t.s,80)}))}});
+// o começo é a hora: em ordem de nome, o mais novo fica por cima
+const novoId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+// cada coisa tem um nome só dela, para dois mexerem ao mesmo tempo. As estratégias antigas não tinham: ganham um pelo lugar na lista
+const nomeia=()=>{const v=new Set;return(id,i)=>{let n=/^\w{1,24}$/.test(id||'')?id:'x'+String(i).padStart(3,'0');while(v.has(n))n=n.slice(0,20)+'_'+v.size;v.add(n);return n}};
+function limpa(o){try{const n={},ip=nomeia(),p=L(o.p,MAXP).map((q,i)=>{const j={},a=nomeia(),b=nomeia(),c=nomeia();for(const s of'TC')for(const i of J5){const v=q.j&&q.j[s+i];if(v)j[s+i]={q:P3(v.q),c:lin(L(v.c,400))}}
+ return{id:ip(q.id,i),o:Number.isFinite(q.o)?q.o:i,nota:T(q.nota,600),j,g:L(q.g,MAXI).filter(g=>K[g.k]).map((g,i)=>({id:a(g.id,i),k:g.k,q:P3(g.q),de:g.de?P3(g.de):null,nome:T(g.nome,90),l:/^[\w-]{1,3000}$/.test(g.l||'')?g.l:'',ja:g.ja?1:0})),d:L(q.d,MAXI).map((d,i)=>({id:b(d.id,i),n:d.n?1:0,c:lin(d.c)})).filter(d=>d.c.length>1),t:L(q.t,MAXI).map((t,i)=>({id:c(t.id,i),q:P3(t.q),s:T(t.s,80)}))}});
  if(!p.length)return null;for(const s of'TC')for(const i of J5){const v=T(o.nomes&&o.nomes[s+i],16).trim();if(v)n[s+i]=v}
  return{id:/^\w{1,24}$/.test(o.id||'')?o.id:novoId(),nome:T(o.nome,60)||'Estratégia',lado:o.lado==='C'?'C':'T',nomes:n,p}}catch(x){return null}}
 const leEst=()=>L(le('estrategias',{})[MAPA],500).map(limpa).filter(Boolean);
 // outra aba pode ter gravado: lê de novo e troca só esta
 function grava(f){const t=le('estrategias',{}),A=L(t[MAPA],500);t[MAPA]=f(A);const ok=poe('estrategias',t);if(ok)EST=leEst();else aviso('Não consegui salvar: a memória deste navegador está cheia.');return ok}
-const guarda=()=>{if(!rec&&e)grava(A=>{const i=A.findIndex(q=>q.id===e.id);if(i<0)A.unshift(e);else A[i]=e;return A})};
 
-// ---------- mudar: guarda o antes para desfazer. Se o fim do caminho de alguém muda, o começo dele no passo seguinte vai junto
-const fim=j=>j.c.length?[...j.c[j.c.length-1],j.q[2]]:j.q,P=()=>e.p[pi],igual=(a,b)=>a[0]===b[0]&&a[1]===b[1]&&a[2]===b[2];
-function encadeia(a){for(let i=0;i+1<e.p.length;i++)for(const k in e.p[i].j){const x=a.p[i]&&a.p[i].j[k],y=a.p[i+1]&&a.p[i+1].j[k],z=e.p[i+1].j[k];if(x&&y&&z&&igual(fim(x),y.q)&&igual(y.q,z.q)&&!igual(fim(e.p[i].j[k]),z.q))z.q=[...fim(e.p[i].j[k])]}}
-function fecha(antes){const a=JSON.parse(antes);if(a.p.length===e.p.length)encadeia(a);if(JSON.stringify(e)===antes)return;feito.push([antes,pi]);if(feito.length>100)feito.shift();refeito=[];guarda();pinta();pede()}
-function muda(f){const a=JSON.stringify(e);f();fecha(a)}
-function volta(de,para){if(!de.length||play)return;para.push([JSON.stringify(e),pi]);const[s,i]=de.pop();e=JSON.parse(s);pi=Math.min(i,e.p.length-1);sel=null;guarda();pinta();pede()}
+// ---------- o documento em pedaços: {pedaço: texto}. É o que vai para o amigo, o que o desfazer guarda e o que decide quem mexeu por último
+const G=g=>({k:g.k,q:g.q,de:g.de,nome:g.nome,l:g.l,ja:g.ja}),PED=/^(?:nome|lado|n\.[TC][1-5]|p\.\w{1,24}\.(?:o|nota|j\.[TC][1-5]|[gdt]\.\w{1,24}))$/;
+function chato(e){const F={},S=JSON.stringify;F.nome=S(e.nome);F.lado=S(e.lado);for(const k in e.nomes)F['n.'+k]=S(e.nomes[k]);for(const p of e.p){const a=`p.${p.id}.`;F[a+'o']=S(p.o);if(p.nota)F[a+'nota']=S(p.nota);for(const k in p.j)F[a+'j.'+k]=S({q:p.j[k].q,c:p.j[k].c});for(const g of p.g)F[a+'g.'+g.id]=S(G(g));for(const d of p.d)F[a+'d.'+d.id]=S({n:d.n,c:d.c});for(const t of p.t)F[a+'t.'+t.id]=S({q:t.q,s:t.s})}return F}
+function monta(F,id){try{const e={id,nome:'',lado:'T',nomes:{},p:[]},Q=new Map;for(const k in F){if(!PED.test(k))continue;const v=JSON.parse(F[k]),[a,b,c,d]=k.split('.');if(a==='n')e.nomes[b]=v;else if(a!=='p')e[a]=v;else{let p=Q.get(b);if(!p)Q.set(b,p={id:b,o:null,nota:'',j:{},g:[],d:[],t:[]});if(c==='o'||c==='nota')p[c]=v;else if(c==='j')p.j[d]=v;else p[c].push({...v,id:d})}}
+ const ord=(a,b)=>a.id<b.id?-1:1;for(const p of Q.values())for(const q of'gdt')p[q].sort(ord);e.p=[...Q.values()].filter(p=>p.o!=null).sort((a,b)=>a.o-b.o||ord(a,b));
+ // os dois apagaram passos ao mesmo tempo e não sobrou nenhum
+ if(!e.p.length)e.p=[{id:'x000',o:0,nota:'',j:{},g:[],d:[],t:[]}];return limpa(e)}catch(x){return null}}
+// D: a estratégia aberta. F os pedaços, V quem mexeu por último em cada um [vez, lado], sid o nome dela neste navegador (null: ainda não guardada), s a vez em que foi aberta na sala
+// C: a que está na sala. É a mesma D quando você está nela
+let D=null,C=null,rel=0,U=null;
+const euL=()=>SALA.eu||'a',ganha=(a,b)=>!b||a[0]>b[0]||a[0]===b[0]&&a[1]<b[1];
+function guarda(d=D){if(!d||!d.sid)return;const q=d===D?e:monta(d.F,d.id);if(!q)return;const o={...copia(q),id:d.sid};grava(A=>{const i=A.findIndex(q=>q.id===d.sid);if(i<0)A.unshift(o);else A[i]=o;return A})}
+let gT=0,gD=null;const guardaJa=()=>{clearTimeout(gT);gT=0;const d=gD;gD=null;if(d)guarda(d)},guardaLogo=d=>{if(gD&&gD!==d)guardaJa();gD=d;if(!gT)gT=setTimeout(guardaJa,400)};addEventListener('pagehide',guardaJa);
+// leva para F o que mudou em e, conta para o amigo e anota o antes, se há alguém anotando
+function sobe(){if(!D||!e)return;const n=chato(e),F=D.F,o={};let tem=false;for(const k in n)if(n[k]!==F[k]){o[k]=n[k];tem=true}for(const k in F)if(!(k in n)){o[k]=null;tem=true}if(!tem)return;if(U)for(const k in o)if(!(k in U))U[k]=F[k]??null;D.F=n;rel++;for(const k in o)D.V[k]=[rel,euL()];if(C===D)manda({t:'ops',id:D.id,c:rel,o});guardaLogo(D)}
+const P=()=>e.p[pi],igual=(a,b)=>a[0]===b[0]&&a[1]===b[1]&&a[2]===b[2],fim=j=>j.c.length?[...j.c[j.c.length-1],j.q[2]]:j.q;
+// põe um documento novo no lugar do aberto, sem sair do passo
+function troca(q){const id=P()&&P().id;e=q;const i=e.p.findIndex(p=>p.id===id);pi=i>=0?i:Math.min(pi,e.p.length-1);if(!alvo())sel=null;if(play)refazT()}
+
+// ---------- mudar: anota o antes para desfazer. Se o fim do caminho de alguém muda, o começo dele no passo seguinte vai junto
+function encadeia(a){for(let i=0;i+1<e.p.length;i++){const u=a.p.find(p=>p.id===e.p[i].id),v=a.p.find(p=>p.id===e.p[i+1].id);if(u&&v)for(const k in e.p[i].j){const x=u.j[k],y=v.j[k],z=e.p[i+1].j[k];if(x&&y&&z&&igual(fim(x),y.q)&&igual(y.q,z.q)&&!igual(fim(e.p[i].j[k]),z.q))z.q=[...fim(e.p[i].j[k])]}}}
+function comeca(){U={};return copia(e)}
+function fecha(a){encadeia(a);sobe();const u=U;U=null;if(u&&Object.keys(u).length){feito.push([u,a.p[Math.min(pi,a.p.length-1)].id]);if(feito.length>100)feito.shift();refeito=[];guardaJa()}pinta();pede()}
+function muda(f){const a=comeca();f();fecha(a)}
+// só devolve os pedaços que você mexeu: o que o amigo fez no meio fica
+function volta(de,para){if(!de.length||play||gesto)return;const[u,id]=de.pop(),r={},F={...D.F};for(const k in u){r[k]=F[k]??null;if(u[k]==null)delete F[k];else F[k]=u[k]}const q=monta(F,D.id);if(!q)return;const v=P().id;troca(q);sobe();para.push([r,v]);const i=e.p.findIndex(p=>p.id===id);if(i>=0)pi=i;sel=null;guardaJa();presenca();pinta();pede()}
+
+// ---------- com os amigos, pelo canal 'tat' da sala do treino. Vão só os pedaços que mudaram. Mexeram no mesmo pedaço ao mesmo tempo: vale a última vez, igual para todos
+// AM: onde cada amigo está, por letra: p é o passo aberto (null fora do quadro), q o ponteiro
+const AM=new Map;let tP=0;const gente=()=>SALA.on?SALA.gente().filter(p=>p.id!==SALA.eu):[],junto=()=>gente().length>0,vendo=()=>!!D&&C===D&&QD.on&&junto(),nomeA=p=>p.nome||'Seu amigo',corA=p=>p.cor||CORA,nomes=()=>{const L=gente().map(nomeA);return L.length>1?L.slice(0,-1).join(', ')+' e '+L.at(-1)+' estão':L[0]+' está'};
+const manda=(o,id)=>{if(junto())SALA.manda('tat',o,id)};
+function poeNaSala(novo){if(!junto()||!D)return;if(novo){const s=C?C.s:0;C=D;D.s=s+1;D.a=euL()}else if(!C){C=D;D.a=euL()}if(C!==D)return;contaC()}
+function contaC(id){const o={t:'abre',m:MAPA,id:C.id,s:C.s,a:C.a,F:C.F,V:C.V};if(JSON.stringify(o).length>2e5)return aviso('Esta estratégia é grande demais para montar junto. Mande o link.');manda(o,id)}
+const verdade=v=>Array.isArray(v)&&v.length===2&&Number.isSafeInteger(v[0])&&v[0]>=0&&v[0]<1e12&&/^[a-e]$/.test(v[1]);
+function recebe(m,p){if(!m||!p)return;if(m.t==='oi'){if(C)contaC(p.id);return}if(m.t==='abre'){if(m.m!==MAPA||!/^[a-e]$/.test(m.a)||!/^\w{1,24}$/.test(m.id)||!Number.isSafeInteger(m.s)||!m.F||!m.V)return;const F={},V={};for(const k in m.F)if(PED.test(k)&&typeof m.F[k]==='string')F[k]=m.F[k];for(const k in m.V)if(PED.test(k)&&verdade(m.V[k])){V[k]=m.V[k];rel=Math.max(rel,V[k][0])}
+  if(!C&&D&&D.id===m.id)C=D;
+  // a mesma dos dois lados, depois de uma queda: junta pedaço por pedaço
+  if(C&&C.id===m.id){if(C===D)sobe();const o={},z=[0,p.id];for(const k of new Set([...Object.keys(F),...Object.keys(V),...Object.keys(C.F)])){const d=V[k]||z,c=C.V[k]||[0,euL()];if((F[k]??null)!==(C.F[k]??null)&&ganha(d,c)){o[k]=[F[k]??null,d]}}if(ganha([m.s,m.a],[C.s,C.a])){C.s=m.s;C.a=m.a}aplica(o);return}
+  if(C&&!ganha([m.s,m.a],[C.s,C.a]))return;const q=monta(F,m.id);if(!q)return;guardaJa();const sid=leEst().some(o=>o.id===q.id&&iguais(chato(o),chato(q)))?q.id:null;C={id:q.id,F:chato(q),V,sid,s:m.s,a:m.a,dele:true};
+  if(QD.on){larga();mostraD(C);aviso(`${nomeA(p)} abriu ${q.nome}.`)}else aviso(`${nomeA(p)} abriu a estratégia ${q.nome}.`,()=>{if(!C)return;if(vista==='3d')poeVista('mapa');vaiPasso(0);mostraD(C)},'Ver');return}
+ if(m.t==='ops'){if(!C||C.id!==m.id||!m.o||!verdade([m.c,'a']))return;rel=Math.max(rel,m.c);if(C===D)sobe();const o={},d=[m.c,p.id];for(const k in m.o)if(PED.test(k)&&(m.o[k]===null||typeof m.o[k]==='string')&&ganha(d,C.V[k]))o[k]=[m.o[k],d];aplica(o);return}
+ if(m.t==='c'){const t=/^\w{1,24}$/.test(m.p||'')?m.p:null,v=AM.get(p.id);AM.set(p.id,{p:t,q:Number.isFinite(m.x)&&Number.isFinite(m.y)?[m.x,m.y,m.n?1:0]:null});if((!v||v.p!==t)&&QD.on)pinta();pede();return}
+ if(m.t==='play'&&vendo()&&!gesto&&!play){const i=e.p.findIndex(p=>p.id===m.p);if(i>=0){pi=i;toca(true)}}}
+const iguais=(a,b)=>{const x=Object.keys(a);return x.length===Object.keys(b).length&&x.every(k=>a[k]===b[k])};
+function aplica(o){const ks=Object.keys(o);if(!ks.length)return;const F={...C.F};for(const k of ks){const[v,d]=o[k];if(v==null)delete F[k];else F[k]=v}const q=monta(F,C.id);if(!q)return;for(const k of ks)C.V[k]=o[k][1];C.F=chato(q);guardaLogo(C);if(C===D){troca(q);if(QD.on)pinta();pede()}}
+// onde estou, para o amigo ver o meu ponteiro e em que passo eu fico
+function presenca(p,ja=true){if(!junto())return;const t=performance.now();if(!ja&&t-tP<66)return;tP=t;const o={t:'c',p:vendo()?P().id:null};if(p&&vendo()){[o.x,o.y]=M(...p);o.n=lvl}manda(o)}
+let estado='';function sala(){if(!SALA.on)C=null;const g=gente();for(const k of[...AM.keys()])if(!g.some(p=>p.id===k))AM.delete(k);const s=SALA.on+JSON.stringify(g.map(p=>[p.id,p.nome,p.cor]));if(s!==estado){estado=s;if(QD.on){pinta();pede()}}}
+SALA.canal('tat',{recebe,entrou(p){if(D&&!C){C=D;D.a=euL()}if(C)contaC(p.id);presenca()},saiu(p){AM.delete(p.id);if(QD.on)pinta();pede()}});manda({t:'oi'});
 
 // ---------- estratégias e passos
-const vazio=()=>({nota:'',j:{},g:[],d:[],t:[]});
+const vazio=o=>({id:novoId(),o,nota:'',j:{},g:[],d:[],t:[]});
 // os spawns mais afastados entre si e, se ainda assim um cobrir o outro no mapa, um empurrãozinho
-function nasce(s,fora=[]){const S=SPAWN[MAPA][s].map(p=>[N(p[0]),N(p[1]),MP.low&&p[2]<MP.z?1:0]),r=[...fora];const o=[];while(o.length<5){let m=S[0],d=-1;for(const p of S){const h=r.length?Math.min(...r.map(q=>Math.hypot(q[0]-p[0],q[1]-p[1]))):0;if(h>d){d=h;m=p}}o.push([...m]);r.push(m)}
+function nasce(s,fora=[]){const S=LUG[MAPA].sp[s==='T'?'T':'CT'].map(p=>[N(p[0]),N(p[1]),MP.low&&p[2]<MP.z?1:0]),r=[...fora];const o=[];while(o.length<5){let m=S[0],d=-1;for(const p of S){const h=r.length?Math.min(...r.map(q=>Math.hypot(q[0]-p[0],q[1]-p[1]))):0;if(h>d){d=h;m=p}}o.push([...m]);r.push(m)}
  const D=38*MP.s;for(let v=0;v<60;v++){let ok=true;o.forEach((a,i)=>[...fora,...o].forEach(b=>{if(a===b)return;const X=a[0]-b[0],Y=a[1]-b[1],h=Math.hypot(X,Y);if(h>=D)return;ok=false;const g=h>1?Math.atan2(Y,X):i*1.3;a[0]+=Math.cos(g)*(D-h)*.55;a[1]+=Math.sin(g)*(D-h)*.55}));if(ok)break}return o.map(P3)}
-function nova(){let n=EST.length+1;while(EST.some(q=>q.nome===`Estratégia ${n}`))n++;const p=vazio();nasce('T').forEach((q,i)=>p.j['T'+(i+1)]={q,c:[]});abre({id:novoId(),nome:`Estratégia ${n}`,lado:'T',nomes:{},p:[p]});guarda();pinta();const i=$('nome');i.focus();i.select()}
-function abre(q,r=false){para();e=copia(q);rec=r;pi=0;sel=null;feito=[];refeito=[];ferramenta('mover');const f=J5.map(i=>e.p[0].j[e.lado+i]).filter(Boolean);lvl=f.length&&f.every(j=>j.q[2])?1:0;pinta();pede();$('side').scrollTop=0}
-function sai(){para();e=null;rec=false;sel=null;if(location.hash)history.replaceState(null,'',location.pathname+location.search);pinta();pede()}
-function passo(i){para();pi=i;sel=null;pinta();pede()}
-function novoPasso(){if(e.p.length>=MAXP)return aviso(`Cada estratégia tem até ${MAXP} passos.`);para();muda(()=>{const a=P(),n=vazio();for(const k in a.j)n.j[k]={q:[...fim(a.j[k])],c:[]};n.g=a.g.filter(g=>g.k==='smoke').map(g=>({...copia(g),de:null,ja:1}));e.p.splice(pi+1,0,n);pi++;sel=null})}
-const poeJ=k=>{const tira=!!P().j[k];muda(()=>{if(tira){for(let i=pi;i<e.p.length;i++)delete e.p[i].j[k];sel=null}else{const q=nasce(k[0],Object.keys(P().j).filter(o=>o[0]===k[0]).map(o=>P().j[o].q))[0];for(let i=pi;i<e.p.length;i++)if(!e.p[i].j[k])e.p[i].j[k]={q:[...q],c:[]};sel={t:'j',k};if(MP.low)lvl=q[2]}});if(!tira)$('cv').focus({preventScroll:true})};
+function nova(so){let n=EST.length+1;while(EST.some(q=>q.nome===`Estratégia ${n}`))n++;const p=vazio(0);if(!so)nasce('T').forEach((q,i)=>p.j['T'+(i+1)]={q,c:[]});const id=novoId();abre({id,nome:`Estratégia ${n}`,lado:'T',nomes:{},p:[p]},id);if(so){D.rasc=true;return}guarda();const i=$('nome');/* com o painel embaixo do mapa, ir ao nome tiraria o mapa da tela */if(QS.getBoundingClientRect().top<box.getBoundingClientRect().bottom){i.focus();i.select()}}
+// sid null: veio de fora e ainda não foi guardada
+function abre(q,sid=q.id){if(C&&C.id===q.id&&(!sid||C.sid===sid))return mostraD(C);q=limpa(q);mostraD({id:q.id,F:chato(q),V:{},sid,s:0});poeNaSala(true)}
+function mostraD(d){guardaJa();para();const q=monta(d.F,d.id);if(!q)return;const mesma=D===d;D=d;e=q;pi=0;sel=null;if(!mesma){feito=[];refeito=[]}if(QD.on)ferramenta('mover');const f=J5.map(i=>e.p[0].j[e.lado+i]).filter(Boolean);lvl=f.length&&f.every(j=>j.q[2])?1:0;if(vendo()&&d.dele)for(const a of AM.values()){const i=e.p.findIndex(p=>p.id===a.p);if(i>=0){pi=i;break}}presenca();pinta();pede();$('side').scrollTop=0}
+function sai(){guardaJa();para();e=D=null;sel=null;EST=leEst();presenca();ferramenta('mover');pinta();pede()}
+function irPasso(i){para();pi=i;sel=null;presenca();pinta();pede()}
+function novoPasso(){if(e.p.length>=MAXP)return aviso(`Cada estratégia tem até ${MAXP} passos.`);para();muda(()=>{const a=P(),d=e.p[pi+1],n=vazio(d?(a.o+d.o)/2:a.o+1);for(const k in a.j)n.j[k]={q:[...fim(a.j[k])],c:[]};n.g=a.g.filter(g=>g.k==='smoke').map(g=>({...copia(g),de:null,ja:1}));e.p.splice(pi+1,0,n);pi++;sel=null});presenca()}
+const poeJ=k=>{const tira=!!P().j[k];muda(()=>{if(tira){for(let i=pi;i<e.p.length;i++)delete e.p[i].j[k];sel=null}else{const q=nasce(k[0],Object.keys(P().j).filter(o=>o[0]===k[0]).map(o=>P().j[o].q))[0];for(let i=pi;i<e.p.length;i++)if(!e.p[i].j[k])e.p[i].j[k]={q:[...q],c:[]};sel={t:'j',k};if(MP.low)lvl=q[2]}});if(!tira)cv.focus({preventScroll:true})};
 const nomeJ=k=>e.nomes[k]||'',corJ=k=>k[0]===e.lado?COR5[k[1]-1]:LADO[k[0]][1],tintaJ=k=>k[0]===e.lado?'#0b0b0d':'#fff';
 
 // ---------- granadas dos Lineups. O link é o mesmo de "Copiar link" de lá, por isso abre no 3D mesmo que a salva suma
 const b64=B=>{let t='';for(const c of B)t+=String.fromCharCode(c);return btoa(t).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')},de64=h=>Uint8Array.from(atob(h.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0)),n2=v=>+(+v||0).toFixed(2);
 const andar=p=>MP.low&&p[2]<MP.z?1:0;
 function dosLineups(s){try{const r=s.r,k=s.k==='inc'?'fire':s.k;if(!K[k])return null;const l=b64(new TextEncoder().encode(JSON.stringify({v:1,m:MAPA,n:s.nome,k:s.k,p:s.de.p.slice(0,3),e:s.de.e,sp:s.de.sp,r:[r.yaw,r.pit,r.t,(r.n||0)+128*(r.dr||0),r.f,...r.q,n2(r.s),r.b,n2(r.g),n2(r.mr),r.d||0,r.tp??-1,r.ve||0],a:(s.area||[]).slice(0,12),mo:s.mo||''})));return{k,nome:T(s.nome,90),l,q:P3([r.q[0],r.q[1],andar(r.q)]),de:P3([s.de.p[0],s.de.p[1],andar(s.de.p)]),ja:0,ls:s.ls||[]}}catch(x){return null}}
-const minhas=()=>L(le('salvas',{})[MAPA],2000).map(dosLineups).filter(Boolean),usadas=()=>ML?ML.map(r=>dosLineups({k:r.k,nome:r.nome,de:{p:r.p,e:0},r:{...r,n:0},area:[[...r.q,50]]})).filter(Boolean):[];
+const minhas=()=>L(le('salvas',{})[MAPA],2000).map(dosLineups).filter(Boolean),usadas=()=>ML?ML.top.map(r=>dosLineups({k:r.k,nome:r.nome,de:{p:r.p,e:0},r:{...r,n:0},area:[[...r.q,50]]})).filter(Boolean):[];
 const listas=()=>{const l=le('listas',{})[MAPA];return L(l&&l.l,99)};
-let GL=[];
-function pintaG(){const el=$('gl');if(!el)return;const M=minhas(),q=listas();if(lista&&!q.some(l=>l.id===lista))lista='';GL=aba==='minhas'?M.filter(g=>!lista||g.ls.includes(lista)):usadas();
+let GL=[],hG='';
+function pintaG(){const el=$('gl');if(!el||!e)return;const M=minhas(),q=listas();if(lista&&!q.some(l=>l.id===lista))lista='';GL=aba==='minhas'?M.filter(g=>!lista||g.ls.includes(lista)):usadas();
  $('gf').innerHTML=aba==='minhas'&&M.length&&q.length?[{id:'',nome:'Todas'},...q].map(l=>`<button data-li="${E(l.id)}" aria-pressed="${l.id===lista}">${E(l.nome)}</button>`).join(''):'';
- el.innerHTML=GL.map((g,i)=>{const on=P().g.some(o=>o.l===g.l);return`<button data-g="${i}" aria-pressed="${on}">${ic(IG[g.k],18,KC[g.k])}<span>${E(g.nome)}</span><em>${on?'No passo':'Pôr'}</em></button>`}).join('')||(aba==='minhas'?`<p class="mut">Nenhuma granada salva na ${nomeM(MAPA)}. Nos <a style="color:#ffe100" href="lineups.html?mapa=${MAPA}">Lineups</a>, clique em Salvar e ela aparece aqui.</p>`:`<p class="mut">Não tenho as mais usadas da ${nomeM(MAPA)}.</p>`)}
-function poeG(g){const i=P().g.findIndex(o=>o.l===g.l);if(i<0&&cheio('g'))return;muda(()=>{if(i>=0){P().g.splice(i,1);sel=null}else{const{ls,...o}=copia(g);P().g.push(o);lvl=o.q[2];sel=null}})}
+ const h=GL.map((g,i)=>{const on=P().g.some(o=>o.l===g.l);return`<button data-g="${i}" aria-pressed="${on}">${ic(IG[g.k],18,KC[g.k])}<span>${E(g.nome)}</span><em>${on?'No passo':'Pôr'}</em></button>`}).join('')||(aba==='minhas'?`<p class="mut">Nenhuma granada salva na ${nomeM(MAPA)}. Ache um lineup, clique em Salvar e ela aparece aqui.</p>`:`<p class="mut">Não tenho as mais usadas da ${nomeM(MAPA)}.</p>`);if(h!==hG){hG=h;el.innerHTML=h}}
+function poeG(g){const i=P().g.findIndex(o=>o.l===g.l);if(i<0&&cheio('g'))return;muda(()=>{if(i>=0){P().g.splice(i,1);sel=null}else{const{ls,...o}=copia(g);P().g.push({...o,id:novoId()});lvl=o.q[2];sel=null}})}
 const cheio=k=>P()[k].length>=MAXI&&(aviso('Este passo já está cheio. Crie outro passo.'),true);
 
 // ---------- painel
 const SV=d=>`<svg class="t" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
-function pinta(){const s=$('side'),foco=document.activeElement&&s.contains(document.activeElement)?document.activeElement:null,fk=foco&&['data-a','data-p','data-j','data-g','data-li','data-ab','data-la'].map(a=>foco.hasAttribute(a)&&`[${a}="${CSS.escape(foco.getAttribute(a))}"]`).find(Boolean),ro=$('gl')?$('gl').scrollTop:0,ab=$('mais')&&$('mais').open;
- $('fe').hidden=!e||!!play;$('nv').hidden=!MP||!MP.low;for(const b of $('nv').children)b.setAttribute('aria-pressed',+b.dataset.n===lvl);
- $('de').disabled=!feito.length;$('re').disabled=!refeito.length;
- if(!e){s.innerHTML=`<h2>Estratégias na ${nomeM(MAPA)}</h2>${EST.map(q=>`<div class="es"><button data-ab="${q.id}">${E(q.nome)}<small>${LADO[q.lado][0]}, ${pl(q.p.length,'passo','passos')}</small></button><button class="ico" data-la="${q.id}" aria-label="Apagar ${E(q.nome)}">${SV('M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13')}</button></div>`).join('')||'<p class="mut">Monte uma jogada no mapa: ponha os jogadores, desenhe o caminho de cada um e marque as granadas. Depois assista e mande o link para o time.</p>'}<button class="pri g" data-a="nova" style="margin-top:6px">Nova estratégia</button>`}
- else{const p=P(),jg=l=>`<div class="jg">${J5.map(i=>{const k=l+i,n=nomeJ(k);return`<button data-j="${k}" aria-pressed="${!!p.j[k]}" aria-label="${LADO[l][0]} ${E(n||i)}" style="--k:${corJ(k)};--f:${tintaJ(k)}"><u>${i}</u>${n?`<span>${E(n)}</span>`:''}</button>`}).join('')}</div>`,o=e.lado==='T'?'C':'T';
- s.innerHTML=`${rec?'<div id="rec"><p>Você recebeu esta estratégia por link. Guarde para não perder.</p><button data-a="guarda">Guardar nas minhas</button></div>':''}<div class="cab"><button class="ico" data-a="sai" aria-label="Todas as estratégias">${SV('M15 5l-7 7 7 7')}</button><input class="nm" id="nome" value="${E(e.nome)}" maxlength="60" aria-label="Nome da estratégia"></div>
+let hS='';function pinta(){const s=$('side'),ro=$('gl')?$('gl').scrollTop:0,ab=$('mais')&&$('mais').open;
+ $('fe').hidden=!!play;
+ $('de').disabled=!feito.length;$('re').disabled=!refeito.length;let h;
+ if(!e)h=`<h2>O que fazer na ${nomeM(MAPA)}?</h2>${junto()&&C?`<div class="ami"><p><i></i>${E(nomes())} na sala com você</p><button data-a="volta">Voltar para ${E(JSON.parse(C.F.nome))}</button></div>`:''}<div class="hub"><button data-a="lineup">${ic('smokegrenade',26)}Achar lineup de granada</button><button data-a="nova">${SV('M4 19c4 1 5-3 5-6s2-6 5-5 3 2 6-1M16 4l4 3-3 4')}Montar estratégia</button></div>${EST.length?`<h3>Suas estratégias</h3>${EST.map(q=>`<div class="es"><button data-ab="${q.id}">${E(q.nome)}<small>${LADO[q.lado][0]}, ${pl(q.p.length,'passo','passos')}</small></button><button class="ico" data-la="${q.id}" aria-label="Apagar ${E(q.nome)}">${SV('M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13')}</button></div>`).join('')}`:'<p class="mut">Ou use as ferramentas do mapa: o que você desenhar vira uma estratégia, que fica guardada aqui.</p>'}${junto()?'':`<button class="g" data-a="amigo" style="margin-top:10px">${SALA.on?'Ver a sala':'Chamar um amigo'}</button>`}`;
+ else{const p=P(),jg=l=>`<div class="jg">${J5.map(i=>{const k=l+i,n=nomeJ(k);return`<button data-j="${k}" aria-pressed="${!!p.j[k]}" aria-label="${LADO[l][0]} ${E(n||i)}" style="--k:${corJ(k)};--f:${tintaJ(k)}"><u>${i}</u>${n?`<span>${E(n)}</span>`:''}</button>`}).join('')}</div>`,o=e.lado==='T'?'C':'T',la=q=>vendo()?gente().filter(u=>AM.get(u.id)?.p===q.id):[];
+ h=`${C===D?gente().map(q=>{const a=AM.get(q.id),ia=a&&a.p?e.p.findIndex(p=>p.id===a.p):-1;return`<div class="ami"><p><i style="background:${corA(q)}"></i>${E(nomeA(q))} ${ia===pi?'está neste passo':ia>=0?`está no passo ${ia+1}`:'está na sala, fora desta estratégia'}</p>${ia>=0&&ia!==pi?`<button data-p="${ia}">Ir para lá</button>`:''}</div>`}).join(''):''}${D.sid?'':`<div id="rec"><p>${D.dele?'Esta estratégia é do seu amigo.':'Você recebeu esta estratégia por link.'} Guarde para não perder.</p><button data-a="guarda">Guardar nas minhas</button></div>`}<div class="cab"><button class="ico" data-a="sai" aria-label="Todas as estratégias">${SV('M15 5l-7 7 7 7')}</button><input class="nm" id="nome" maxlength="60" aria-label="Nome da estratégia"></div>
  <div class="seg" role="group" aria-label="Seu lado"><button data-a="ladoT" aria-pressed="${e.lado==='T'}">Jogando de TR</button><button data-a="ladoC" aria-pressed="${e.lado==='C'}">Jogando de CT</button></div>
- <h3>Passos</h3><div class="chips" id="pas">${e.p.map((q,i)=>`<button data-p="${i}" aria-pressed="${i===pi}" aria-label="Passo ${i+1}">${i+1}</button>`).join('')}<button data-a="passo">+ Novo passo</button></div>
- <textarea id="nota" maxlength="600" style="margin:10px 0" aria-label="O que fazer no passo ${pi+1}" placeholder="O que o time faz no passo ${pi+1}?">${E(p.nota)}</textarea>
+ <h3>Passos</h3><div class="chips" id="pas">${e.p.map((q,i)=>`<button data-p="${i}" aria-pressed="${i===pi}" aria-label="Passo ${i+1}${la(q).length?`, com ${E(la(q).map(nomeA).join(' e '))}`:''}"${la(q).length?' class="tem"':''}>${i+1}</button>`).join('')}<button data-a="passo">+ Novo passo</button></div>
+ <textarea id="nota" maxlength="600" style="margin:10px 0" aria-label="O que fazer no passo ${pi+1}" placeholder="O que o time faz no passo ${pi+1}?"></textarea>
  <div class="row"><button class="pri" data-a="play" style="flex:1">${play?'Parar':'Assistir'}</button>${e.p.length>1?'<button data-a="menosp">Apagar passo</button>':''}</div>
  <h3>Jogadores</h3><p class="lb">Seu time</p>${jg(e.lado)}<p class="lb">Adversário</p>${jg(o)}
  <h3>Granadas</h3><div class="seg" role="group" aria-label="Quais granadas"><button data-a="minhas" aria-pressed="${aba==='minhas'}">Minhas</button><button data-a="usadas" aria-pressed="${aba==='usadas'}">Mais usadas</button></div><div class="chips" id="gf"></div><div id="gl"></div>
- ${rec?'':`<button class="g" data-a="link" style="margin-top:18px">Copiar link para o time</button>`}<details id="mais"${ab?' open':''}><summary>Mais opções</summary><div class="row"><button data-a="dupla">Duplicar</button>${rec?'':'<button data-a="apaga">Apagar estratégia</button>'}</div></details>`;pintaG();$('gl').scrollTop=ro}
- if(fk){const b=s.querySelector(fk);if(b)b.focus({preventScroll:true})}pintaS()}
+ <div class="row" style="margin-top:18px">${junto()?'':`<button class="g" data-a="amigo">${SALA.on?'Ver a sala':'Montar com amigos ao vivo'}</button>`}<button class="g" data-a="link">Copiar link da estratégia</button></div><details id="mais"><summary>Mais opções</summary><div class="row"><button data-a="dupla">Duplicar</button>${D.sid?'<button data-a="apaga">Apagar estratégia</button>':''}</div></details>`}
+ // o amigo mexendo chama isto muitas vezes por segundo: só refaz o painel se algo dele mudou, e quem está escrevendo continua no mesmo lugar
+ const at=ativo(),tx=at&&(at.id==='nome'||at.id==='nota')?at:null,v=tx&&{id:tx.id,v:tx.value,a:tx.selectionStart,b:tx.selectionEnd,p:D&&D.id};
+ if(h!==hS||!s.firstChild){const foco=at&&s.contains(at)?at:null,fk=foco&&['data-a','data-p','data-j','data-g','data-li','data-ab','data-la'].map(a=>foco.hasAttribute(a)&&`[${a}="${CSS.escape(foco.getAttribute(a))}"]`).find(Boolean);hS=h;s.innerHTML=h;if($('mais'))$('mais').open=ab;hG='';if(e){pintaG();$('gl').scrollTop=ro}
+  if(fk){const b=s.querySelector(fk);if(b)b.focus({preventScroll:true})}else if(v&&e&&v.p===D.id){const i=$(v.id);i.value=v.v;i.focus({preventScroll:true});i.setSelectionRange(v.a,v.b)}}else if(e)pintaG();
+ if(e){const n=$('nome'),o=$('nota'),q=P().nota;if(ativo()!==n)n.value=e.nome;if(o.value!==q){const a=o.selectionStart,b=o.selectionEnd,f=ativo()===o;o.value=q;if(f)o.setSelectionRange(a,b)}}pintaS()}
 $('side').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;const D=b.dataset,a=D.a;
- if(D.ab)abre(EST.find(q=>q.id===D.ab));else if(D.la)apaga(EST.find(q=>q.id===D.la));else if(D.p)passo(+D.p);else if(D.j){para();poeJ(D.j)}else if(D.li!=null){lista=D.li;pintaG();$('gf').querySelector('[aria-pressed=true]')?.focus()}else if(D.g){para();poeG(GL[+D.g])}
- else if(a==='nova')nova();else if(a==='sai')sai();else if(a==='passo')novoPasso();else if(a==='play')play?para():toca();
+ if(D.ab)abre(EST.find(q=>q.id===D.ab));else if(a==='volta')mostraD(C);else if(D.la)apaga(EST.find(q=>q.id===D.la));else if(D.p)irPasso(+D.p);else if(D.j){para();poeJ(D.j)}else if(D.li!=null){lista=D.li;pintaG();$('gf').querySelector('[aria-pressed=true]')?.focus()}else if(D.g){para();poeG(GL[+D.g])}
+ else if(a==='nova')nova();else if(a==='lineup'){uP=1;irLineup()}else if(a==='sai')sai();else if(a==='passo')novoPasso();else if(a==='play')play?para():toca();
  else if(a==='ladoT'||a==='ladoC')trocaLado(a[4]);else if(a==='minhas'||a==='usadas'){aba=a;pinta()}
- else if(a==='menosp'){const i=pi;para();muda(()=>{e.p.splice(i,1);pi=Math.max(0,i-1);sel=null});aviso(`Passo ${i+1} apagado.`,()=>volta(feito,refeito))}
- else if(a==='link')manda();else if(a==='apaga')apaga(e);
- else if(a==='dupla'||a==='guarda'){const q=copia(e);q.id=novoId();if(a==='dupla')q.nome=(q.nome.slice(0,52)+' (cópia)');if(grava(A=>[q,...A])){sai();abre(q);aviso(a==='dupla'?'Cópia criada.':'Guardada nas suas estratégias.')}}};
+ else if(a==='menosp'){const i=pi;para();muda(()=>{e.p.splice(i,1);pi=Math.max(0,i-1);sel=null});presenca();aviso(`Passo ${i+1} apagado.`,()=>volta(feito,refeito))}
+ else if(a==='link')mandaL();else if(a==='amigo')SALA.abreD();else if(a==='apaga')apaga({id:sidA(),nome:e.nome});else if(a==='guarda')guardaR();
+ else if(a==='dupla'){const q=copia(e);q.id=novoId();q.nome=q.nome.slice(0,52)+' (cópia)';if(grava(A=>[q,...A])){sai();abre(q);aviso('Cópia criada.')}}};
+const sidA=()=>D.sid;
+// quem já tem outra versão dela neste navegador fica com as duas
+function guardaR(){D.sid=leEst().some(q=>q.id===D.id)?novoId():D.id;guarda();pinta();aviso('Guardada nas suas estratégias.')}
 // trocar de lado leva o seu time para o spawn do outro lado só enquanto nada foi montado; depois muda só as cores e quem é adversário
 function trocaLado(l){if(e.lado===l)return;para();muda(()=>{const p=P(),v=e.lado,novo=e.p.length===1&&!p.g.length&&!p.d.length&&!p.t.length&&Object.keys(p.j).every(k=>k[0]===v&&!p.j[k].c.length);e.lado=l;if(novo){p.j={};nasce(l).forEach((q,i)=>p.j[l+(i+1)]={q,c:[]})}else for(const q of e.p)if(!Object.keys(q.j).some(k=>k[0]===l))nasce(l).forEach((s,i)=>q.j[l+(i+1)]={q:s,c:[]});sel=null})}
-$('side').addEventListener('change',ev=>{const t=ev.target;if(t.id==='nome'){const v=t.value.trim();if(v&&v!==e.nome){const a=JSON.stringify(e);e.nome=v;feito.push([a,pi]);refeito=[];guarda();$('de').disabled=false;$('re').disabled=true}else t.value=e.nome}});
+$('side').addEventListener('change',ev=>{const t=ev.target;if(t.id==='nome'){const v=t.value.trim();if(v&&v!==e.nome)muda(()=>{e.nome=v});else t.value=e.nome}});
 // a nota grava enquanto escreve; o desfazer do próprio campo cuida do texto
-$('side').addEventListener('input',ev=>{if(ev.target.id==='nota'){P().nota=ev.target.value;guarda()}});
-function apaga(q){const m=MAPA;let i=-1,z=null;if(!grava(A=>{i=A.findIndex(o=>o.id===q.id);if(i>=0)z=A.splice(i,1)[0];return A}))return;if(e)sai();else pinta();aviso(`${q.nome} apagada.`,()=>{if(MAPA!==m||!z)return;grava(A=>{A.splice(i,0,z);return A});if(!e)pinta()})}
+$('side').addEventListener('input',ev=>{if(ev.target.id==='nota'){P().nota=ev.target.value;sobe()}});
+function apaga(q){guardaJa();const m=MAPA;for(const d of[C,D])if(d&&d.sid===q.id)d.sid=null;let i=-1,z=null;if(!grava(A=>{i=A.findIndex(o=>o.id===q.id);if(i>=0)z=A.splice(i,1)[0];return A}))return;if(e)sai();else pinta();aviso(`${q.nome} apagada.`,()=>{if(MAPA!==m||!z)return;grava(A=>{A.splice(i,0,z);return A});if(!e)pinta()})}
 
 // ---------- link: a estratégia vai inteira no endereço, comprimida, sem passar por servidor
 const passa=async(B,S)=>new Uint8Array(await new Response(new Blob([B]).stream().pipeThrough(S)).arrayBuffer());
-async function manda(){let t;try{t=b64(await passa(new TextEncoder().encode(JSON.stringify({m:MAPA,...e})),new CompressionStream('deflate-raw')))}catch(x){return aviso('Este navegador não consegue criar o link. Atualize e tente de novo.')}
- const u=`${location.origin}${location.pathname}#e=${t}`;try{await navigator.clipboard.writeText(u);aviso('Link copiado. Quem abrir vê a estratégia e pode guardar.')}catch(x){const i=document.createElement('textarea');i.value=u;i.style.cssText='position:fixed;opacity:0';document.body.append(i);i.select();const ok=document.execCommand('copy');i.remove();aviso(ok?'Link copiado. Quem abrir vê a estratégia e pode guardar.':'Não consegui copiar o link.')}}
-async function leLink(){const h=/^#e=([\w-]{1,200000})$/.exec(location.hash);if(!h)return null;try{const r=new Blob([de64(h[1])]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader(),B=[];let n=0;for(;;){const{done,value}=await r.read();if(done)break;n+=value.length;if(n>3e6)throw 0;B.push(value)}const o=JSON.parse(await new Blob(B).text()),q=limpa(o);return q&&Object.hasOwn(MAPAS,o.m)?{m:o.m,q}:null}catch(x){return null}}
+async function mandaL(){let t;try{t=b64(await passa(new TextEncoder().encode(JSON.stringify({m:MAPA,...e})),new CompressionStream('deflate-raw')))}catch(x){return aviso('Este navegador não consegue criar o link. Atualize e tente de novo.')}
+ const u=`${location.origin}${location.pathname}#q=${t}`;try{await navigator.clipboard.writeText(u);aviso('Link copiado. Quem abrir vê a estratégia e pode guardar.')}catch(x){const i=document.createElement('textarea');i.value=u;i.style.cssText='position:fixed;opacity:0';document.body.append(i);i.select();const ok=document.execCommand('copy');i.remove();aviso(ok?'Link copiado. Quem abrir vê a estratégia e pode guardar.':'Não consegui copiar o link.')}}
+async function leLinkQ(s){const h=/^#q=([\w-]{1,200000})$/.exec(s);if(!h)return null;try{const r=new Blob([de64(h[1])]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader(),B=[];let n=0;for(;;){const{done,value}=await r.read();if(done)break;n+=value.length;if(n>3e6)throw 0;B.push(value)}const o=JSON.parse(await new Blob(B).text()),q=limpa(o);return q&&Object.hasOwn(LUG,o.m)?{m:o.m,q}:null}catch(x){return null}}
 
 // ---------- barra do que está marcado e dica
-const DICA={mover:'Arraste um jogador ou uma granada. Arraste o fundo para mover o mapa.',risco:'Arraste a partir de um jogador para desenhar o caminho dele. Fora dele, vira uma seta solta.',gran:'Arraste de onde ela sai até onde cai. Um clique marca só onde cai.',texto:'Clique no mapa para escrever.'};
-function ferramenta(f){fer=f;if(f!=='mover')sel=null;for(const b of $('fe').querySelectorAll('[data-f]'))b.setAttribute('aria-pressed',b.dataset.f===f);$('gk').innerHTML=Object.keys(K).map(k=>`<button data-k="${k}" aria-pressed="${k===gk}">${ic(IG[k],18,KC[k])}${K[k]}</button>`).join('');pintaS();pede()}
-const alvo=()=>{if(!sel||!e)return null;const p=P();return sel.t==='j'?p.j[sel.k]:p[sel.t][sel.i]};
-let kS='';function pintaS(){const o=alvo();if(!o)sel=null;const p=!!play;$('gk').hidden=!e||p||fer!=='gran';$('dc').hidden=!e||p||!!sel;$('dc').textContent=DICA[fer];$('cv').style.cursor=fer==='mover'?'':'crosshair';const b=$('sb');b.hidden=!o||p;if(!o||p){kS='';return}
+const DICA={mover:'Clique em algo do mapa para selecionar. Arraste para mudar de lugar.',risco:'Arraste a partir de um jogador para desenhar o caminho dele. Fora dele, vira uma seta solta.',gran:'Arraste de onde ela sai até onde cai. Um clique marca só onde cai.',texto:'Clique no mapa para escrever.'};
+// usar uma ferramenta sem nada aberto começa uma estratégia vazia; ela só é guardada quando algo entra nela
+function ferramenta(f){if(f==='mover'&&D&&D.rasc&&!feito.length&&!refeito.length&&!vendo()&&fer!=='mover'){fer='mover';D.rasc=false;return sai()}if(f!=='mover'&&!e)nova(true);fer=f;if(f!=='mover')sel=null;$('gk').innerHTML=Object.keys(K).map(k=>`<button data-k="${k}" aria-pressed="${k===gk}">${ic(IG[k],18,KC[k])}${K[k]}</button>`).join('');pintaS();pede()}
+function marcaF(){for(const b of $('fe').querySelectorAll('[data-f]'))b.setAttribute('aria-pressed',b.dataset.f===(QD.on?fer:'lineup'))}
+let uP=1;function irLineup(){para();fer='mover';sel=null;vaiPasso(uP===3&&!RS.length?1:uP)}
+function usa(f){if(f==='lineup'){if(QD.on)irLineup();return}if(!QD.on)vaiPasso(0);para();ferramenta(f)}
+// ---------- do quadro para o lineup: de onde sai (alguém do seu time) ou em quem pega (adversário ou boneco)
+const chaoDe=q=>{if(MP.low)lvl=q[2];const z=chao(q[0],q[1],3);if(z==null)aviso('Aí não dá para pisar. Arraste para uma parte do chão.');return z};
+function daqui(q){const z=chaoDe(q);if(z==null)return;sel=null;poeDe([q[0],q[1],z]);vaiPasso(2);aviso('Marcado de onde você joga. Agora diga onde a granada cai.')}
+function contraB(b){sel=null;poePapel(b,'alvo');if(k==='smoke')poeK('flash');OP.bon=true;AB=b;mexeB();vaiPasso(de?5:1);aviso(de?'Escolha a granada e procure.':'Agora clique de onde você joga.')}
+function neleA(q){const z=chaoDe(q);if(z==null)return;let b=BN().find(b=>Math.hypot(b.p[0]-q[0],b.p[1]-q[1])<24);if(!b){const i=poeB([q[0],q[1],z+.05],de?Math.atan2(de.p[1]-q[1],de.p[0]-q[0])/rad:0);if(i<0)return;b=BN()[i];b.t=sel&&sel.k[0]==='T'?'T':'CT'}contraB(b)}
+const alvo=()=>{if(!sel)return null;if(sel.t==='b')return BN().includes(sel.b)?sel.b:null;if(!e)return null;const p=P();return sel.t==='j'?p.j[sel.k]:p[sel.t].find(o=>o.id===sel.i)};
+let kS='';function pintaS(){const o=alvo();if(!o)sel=null;marcaF();const h=QD.on,p=!!play||!h;$('gk').hidden=p||fer!=='gran';$('dc').hidden=p||!!sel;$('dc').textContent=DICA[fer];cv.style.cursor=h&&fer!=='mover'?'crosshair':'';$('de').hidden=$('re').hidden=$('ris').hidden=!h||!e;const b=$('sb');b.hidden=!o||p;if(!o||p){kS='';return}
  // quem está escrevendo no campo não o perde a cada mudança
- const k=JSON.stringify([sel,pi,e.id,sel.t==='j'?!!o.c.length:0]);if(k===kS)return;kS=k;const an=MP.low&&sel.t!=='d'?`<button data-s="andar">Trocar de andar</button>`:'';
- b.innerHTML=sel.t==='j'?`<input class="nm" data-s="nome" value="${E(nomeJ(sel.k))}" maxlength="16" placeholder="Nome do ${LADO[sel.k[0]][0]} ${sel.k[1]}" aria-label="Nome do jogador">${o.c.length?'<button data-s="semc">Apagar caminho</button>':''}${an}<button data-s="tira">Tirar</button>`
- :sel.t==='g'?`<b>${E(o.nome||K[o.k])}</b>${o.l?`<button data-s="abre">Ver nos Lineups</button>`:''}${an}<button data-s="tira">Apagar</button>`
+ const k=JSON.stringify([sel.t,sel.k,sel.i,sel.t==='b'?[BN().indexOf(o),o.t]:[pi,e.id,e.lado,sel.t==='j'?!!o.c.length:0]]);if(k===kS)return;kS=k;const an=MP.low&&sel.t!=='d'?`<button data-s="andar">Trocar de andar</button>`:'';
+ b.innerHTML=sel.t==='b'?`<b>Boneco ${BN().indexOf(o)+1}</b><button class="pri" data-s="nele">Achar granada nele</button><button data-s="lado">${o.t==='CT'?'Virar TR':'Virar CT'}</button><button data-s="tira">Tirar</button>`:sel.t==='j'?`<button class="pri" data-s="${sel.k[0]===e.lado?'daqui':'nele'}">${sel.k[0]===e.lado?'Achar granada daqui':'Achar granada nele'}</button><input class="nm" data-s="nome" value="${E(nomeJ(sel.k))}" maxlength="16" placeholder="Nome do ${LADO[sel.k[0]][0]} ${sel.k[1]}" aria-label="Nome do jogador">${o.c.length?'<button data-s="semc">Apagar caminho</button>':''}${an}<button data-s="tira">Tirar</button>`
+ :sel.t==='g'?`<b>${E(o.nome||K[o.k])}</b>${o.l?`<button data-s="abre">Abrir lineup</button>`:''}${an}<button data-s="tira">Apagar</button>`
  :sel.t==='t'?`<input class="nm" data-s="texto" value="${E(o.s)}" maxlength="80" placeholder="Escreva aqui" aria-label="Texto">${an}<button data-s="tira">Apagar</button>`:`<b>Seta</b><button data-s="tira">Apagar</button>`}
-function tira(){const s=sel;if(!s)return;if(s.t==='j')return poeJ(s.k);muda(()=>{P()[s.t].splice(s.i,1);sel=null})}
-$('sb').onclick=ev=>{const s=ev.target.closest('button')?.dataset.s,o=alvo();if(!s||!o)return;if(s==='tira')tira();else if(s==='semc')muda(()=>{o.c=[]});else if(s==='andar'){muda(()=>{o.q[2]=o.q[2]?0:1;lvl=o.q[2]})}else if(s==='abre')window.open(`lineups.html?mapa=${MAPA}#g=${o.l}`,'_blank','noopener')};
+function tira(){const s=sel;if(!s)return;if(s.t==='b'){sel=null;tiraB(BN().indexOf(s.b));return pintaS()}if(s.t==='j')return poeJ(s.k);muda(()=>{P()[s.t]=P()[s.t].filter(o=>o.id!==s.i);sel=null})}
+$('sb').onclick=ev=>{const s=ev.target.closest('button')?.dataset.s,o=alvo();if(!s||!o)return;if(s==='tira')tira();else if(s==='daqui')daqui(o.c.length?fim(o):o.q);else if(s==='nele')sel.t==='b'?contraB(o):neleA(o.q);else if(s==='lado'){o.t=o.t==='CT'?'T':'CT';mexeB();mostra();pintaS()}else if(s==='semc')muda(()=>{o.c=[]});else if(s==='andar'){muda(()=>{o.q[2]=o.q[2]?0:1;lvl=o.q[2]})}else if(s==='abre')QD.lineup(o.l)};
 $('sb').addEventListener('change',ev=>{const s=ev.target.dataset.s,o=alvo(),v=ev.target.value.trim();if(!o)return;if(s==='nome')muda(()=>{if(v)e.nomes[sel.k]=v;else delete e.nomes[sel.k]});else if(s==='texto'){if(v)muda(()=>{o.s=v});else tira()}});
-$('sb').addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.tagName==='INPUT'){ev.preventDefault();ev.target.blur();$('cv').focus()}});
-$('fe').onclick=ev=>{const b=ev.target.closest('[data-f]');if(b)ferramenta(b.dataset.f)};$('gk').onclick=ev=>{const b=ev.target.closest('[data-k]');if(b){gk=b.dataset.k;ferramenta('gran');$('gk').querySelector('[aria-pressed=true]').focus()}};
-$('de').onclick=()=>volta(feito,refeito);$('re').onclick=()=>volta(refeito,feito);$('nv').onclick=ev=>{const b=ev.target.closest('button');if(b){lvl=+b.dataset.n;sel=null;pinta();pede()}};
+$('sb').addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.tagName==='INPUT'){ev.preventDefault();ev.target.blur();cv.focus()}});
+$('fe').onclick=ev=>{const b=ev.target.closest('[data-f]');if(b)usa(b.dataset.f)};$('gk').onclick=ev=>{const b=ev.target.closest('[data-k]');if(b){gk=b.dataset.k;ferramenta('gran');$('gk').querySelector('[aria-pressed=true]').focus()}};
+$('de').onclick=()=>volta(feito,refeito);$('re').onclick=()=>volta(refeito,feito);
 
-// ---------- mapa: o mesmo desenho dos Lineups
-const cv=$('cv'),x=cv.getContext('2d'),tela2=n=>{const q=document.createElement('canvas');q.width=q.height=n;return q},leva=async s=>{const g=new Image;g.src=s;await g.decode();return g};
-async function desenho(nome){const T=innerWidth<900?2048:4096;if(MP.nv){const g=await leva(`mapas/svg/${nome}.svg`),q=tela2(T);q.getContext('2d').drawImage(g,0,0,T,T);return q}
- const r=await fetch(`mapas/${nome}.json`);if(!r.ok)throw Error(nome);const j=await r.json(),im=await Promise.all([j.base,...j.cam].map(leva)),s=new Path2D(j.sil),q=tela2(T),y=q.getContext('2d'),I=i=>y.drawImage(im[i],0,0,1024,1024);y.scale(T/1024,T/1024);y.imageSmoothingQuality='high';y.save();y.clip(s,'evenodd');I(0);
- for(const f of j.f){const p=new Path2D(f.d);if(f.g==null){if(!f.c)continue;const c=h=>`rgb(${h.join()})`;if(f.l){const g=y.createLinearGradient(...f.l);g.addColorStop(0,c(f.c[0]));g.addColorStop(1,c(f.c[1]));y.fillStyle=g}else y.fillStyle=c(f.c[0]);y.fill(p,'evenodd')}else{y.save();y.clip(p,'evenodd');I(f.g+1);for(const[d,o]of f.s||[]){y.fillStyle=`rgba(0,0,0,${o})`;y.fill(new Path2D(d),'evenodd')}y.restore()}}
- y.lineWidth=1.1;for(const[a,d]of j.z){y.strokeStyle=a==='v'?'#2ed654':'#ff7022';y.stroke(new Path2D(d))}y.restore();y.lineWidth=1;y.strokeStyle='#85858c';y.stroke(s);return q}
-async function carrega(m,q){const n=++nC;para();MAPA=m;MP=MAPAS[m];BM=[];ML=null;e=null;rec=false;sel=null;lvl=0;lista='';EST=leEst();document.title=`Estratégias na ${nomeM(m)} | Analisador CS2`;$('mp').value=m;poe('estrategias_mapa',m);$('carga').hidden=false;$('carga').textContent='Abrindo o mapa';inteiro();if(q)abre(q,!EST.some(o=>o.id===q.id&&JSON.stringify(o)===JSON.stringify(q)));else pinta();pede();
- fetch(`busca/melhores/${m}.json?v=4`).then(r=>r.ok?r.json():null).then(j=>{if(n===nC&&j){ML=j.top||[];pintaG()}}).catch(()=>{});
- try{const b=await Promise.all([desenho(m),MP.low?desenho(m+'_lower'):null]);if(n!==nC)return;BM=b;$('carga').hidden=true;pede()}catch(x){if(n!==nC)return;console.error(x);$('carga').textContent='Não consegui abrir este mapa. Confira a internet e recarregue a página.'}}
-let cam={z:1,x:0,y:0},CW=1,CH=1,raf=0;// BI: o pé da tela, onde ficam as ferramentas, não conta para enquadrar
-const BI=76,base=()=>Math.min(CW,CH-BI)/1024,esc=()=>base()*cam.z,T2=(X,Y)=>[(X-MP.x)/MP.s*esc()+cam.x,(MP.y-Y)/MP.s*esc()+cam.y],M2=(a,b)=>[Math.round((a-cam.x)/esc()*MP.s+MP.x),Math.round(MP.y-(b-cam.y)/esc()*MP.s)];
-function limita(){const T=1024*esc(),f=(v,C)=>{const m=Math.min(T,C)*.35;return Math.max(m-T,Math.min(C-m,v))};cam.x=f(cam.x,CW);cam.y=f(cam.y,CH);$('zm').classList.toggle('perto',cam.z>1.02);pede()}
-function inteiro(){cam={z:1,x:(CW-1024*base())/2,y:(CH-BI-1024*base())/2};limita()}
-function zoom(f,a=CW/2,b=CH/2){const z=Math.max(.8,Math.min(8,cam.z*f));f=z/cam.z;cam={z,x:a-(a-cam.x)*f,y:b-(b-cam.y)*f};limita()}
-$('zi').onclick=()=>zoom(1.5);$('zo').onclick=()=>zoom(1/1.5);$('zf').onclick=inteiro;
-new ResizeObserver(()=>{const r=$('box').getBoundingClientRect(),d=Math.min(devicePixelRatio||1,3),c=CW>1?[(CW/2-cam.x)/esc(),(CH/2-cam.y)/esc()]:null;CW=r.width;CH=r.height;cv.width=Math.round(CW*d);cv.height=Math.round(CH*d);if(!MP)return;if(c&&cam.z>1.02){cam.x=CW/2-c[0]*esc();cam.y=CH/2-c[1]*esc();limita()}else inteiro()}).observe($('box'));
-const pede=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;desenha()})};
+// ---------- mapa
+function mapa(){if(mapaA===MAPA)return;mapaA=MAPA;guardaJa();para();gesto=null;U=null;e=D=null;C=null;sel=null;feito=[];refeito=[];lista='';uP=1;fer='mover';EST=leEst();ferramenta('mover');pinta();manda({t:'oi'})}
 
 // ---------- desenhar
 const PI=[],icone=(k,X,Y,al,cor)=>{const v=ICONES[IG[k]],z=al/32;x.save();x.translate(X-v[0]*z/2,Y-al/2);x.scale(z,z);x.fillStyle=cor;x.fill(PI[k]||(PI[k]=new Path2D(v[1])));x.restore()},disco=(X,Y,r,f,s,w=2)=>{x.beginPath();x.arc(X,Y,r,0,7);x.fillStyle=f;x.fill();if(s){x.lineWidth=w;x.strokeStyle=s;x.stroke()}};
@@ -142,66 +191,80 @@ function granada(g,on,t){const[X,Y]=T2(g.q[0],g.q[1]),voo=g.ja||!g.de?0:1,abriu=
   if(some>0){x.globalAlpha*=t==null?1:some;disco(X,Y,on?15:12,on?'#ffe100':'#0b0b0de6',on?'#0b0b0d':KC[g.k]);icone(g.k,X,Y,on?18:15,on?'#0b0b0d':KC[g.k])}}x.globalAlpha=1}
 function jogador(k,q,on,al=1){const[X,Y]=T2(q[0],q[1]),r=RJ()+(on?2:0);x.globalAlpha=al*longe(q[2]);if(on)disco(X,Y,r+4,'#ffe100');disco(X,Y,r,corJ(k),'#0b0b0d',2.5);x.fillStyle=tintaJ(k);x.font=`800 ${r+2}px Figtree,sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText(k[1],X,Y+.5);const n=nomeJ(k);if(n)etiqueta(n,X,Y+r+12,undefined,undefined,12);x.globalAlpha=1}
 const ordem=j=>Object.keys(j).sort((a,b)=>(a[0]===e.lado)-(b[0]===e.lado)||(a<b?1:-1));
-function desenha(){const d=cv.width/CW;x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,CW,CH);if(!MP)return;const im=BM[lvl];if(im){x.imageSmoothingQuality='high';x.drawImage(im,cam.x,cam.y,1024*esc(),1024*esc())}if(!e)return;const p=play?e.p[play.i]:P(),t=play?play.t:null,S=(q,i)=>!play&&sel&&sel.t===q&&sel.i===i;
- p.g.forEach((g,i)=>{if(!S('g',i))granada(g,false,t)});
- p.d.forEach((r,i)=>{x.globalAlpha=longe(r.n);traco(r.c,S('d',i)?'#ffe100':'#fff',3,true);x.globalAlpha=1});
+// chamada no fim do quadro 2D dos Lineups, com o mapa e os bonecos já desenhados
+function desenha(){if(sel&&sel.t==='b'){const[X,Y]=T2(...sel.b.p);x.beginPath();x.arc(X,Y,19,0,7);x.lineWidth=3;x.strokeStyle='#ffe100';x.stroke()}if(!e)return;const p=play?e.p[play.i]:P(),t=play?play.t:null,S=(q,o)=>!play&&sel&&sel.t===q&&sel.i===o.id;
+ p.g.forEach(g=>{if(!S('g',g))granada(g,false,t)});
+ p.d.forEach(r=>{x.globalAlpha=longe(r.n);traco(r.c,S('d',r)?'#ffe100':'#fff',3,true);x.globalAlpha=1});
  for(const k of ordem(p.j)){const j=p.j[k];if(j.c.length){x.globalAlpha=longe(j.q[2])*(play?.45:1);traco([j.q,...j.c],corJ(k),3,true);x.globalAlpha=1}}
  for(const k of ordem(p.j))if(play||!(sel&&sel.t==='j'&&sel.k===k))jogador(k,play?naHora(k):p.j[k].q,false);
- p.t.forEach((o,i)=>{const[X,Y]=T2(o.q[0],o.q[1]);x.globalAlpha=longe(o.q[2]);etiqueta(o.s||'Texto',X,Y,S('t',i)?'#ffe100':'#f3f3ee','#0b0b0d',14);x.globalAlpha=1});
+ p.t.forEach(o=>{const[X,Y]=T2(o.q[0],o.q[1]);x.globalAlpha=longe(o.q[2]);etiqueta(o.s||'Texto',X,Y,S('t',o)?'#ffe100':'#f3f3ee','#0b0b0d',14);x.globalAlpha=1});
  if(!play&&sel){const o=alvo();if(o&&sel.t==='g')granada(o,true,null);if(o&&sel.t==='j')jogador(sel.k,o.q,true)}
- if(gesto&&gesto.r){if(gesto.t==='gran'){const[a,b]=gesto.r;granada({k:gk,de:[...a,lvl],q:[...b,lvl]},true,null)}else traco(gesto.r,gesto.k?corJ(gesto.k):'#fff',3,true)}}
+ if(gesto&&gesto.r){if(gesto.t==='gran'){const[a,b]=gesto.r;granada({k:gk,de:[...a,lvl],q:[...b,lvl]},true,null)}else traco(gesto.r,gesto.k?corJ(gesto.k):'#fff',3,true)}
+ // o ponteiro dos amigos
+ if(!play&&vendo())for(const u of gente()){const a=AM.get(u.id);if(!a||!a.q||a.p!==P().id)continue;const nA=nomeA(u),cA=corA(u);const[X,Y]=T2(a.q[0],a.q[1]);x.globalAlpha=longe(a.q[2]);x.beginPath();x.moveTo(X,Y);x.lineTo(X+5,Y+17);x.lineTo(X+9,Y+10);x.lineTo(X+17,Y+9);x.closePath();x.lineJoin='round';x.lineWidth=4;x.strokeStyle='#0b0b0d';x.stroke();x.fillStyle=cA;x.fill();x.font='600 13px Figtree,sans-serif';etiqueta(nA,X+18+x.measureText(nA).width/2,Y+26,cA,'#0b0b0d');x.globalAlpha=1}}
 
 // ---------- assistir: cada um anda pelo caminho na velocidade de quem corre com a faca, a 2x
 const comp=L=>{let s=0;for(let i=1;i<L.length;i++)s+=Math.hypot(L[i][0]-L[i-1][0],L[i][1]-L[i-1][1]);return s};
 function trilha(k,i){const j=e.p[i].j[k],a=i>play.ini&&e.p[i-1].j[k],f=a&&fim(a);return[...(f&&!igual(f,j.q)?[f]:[]),j.q,...j.c]}
 function naHora(k){const j=e.p[play.i].j[k],T=play.tr[k];let r=play.t*VEL;for(let i=1;i<T.length;i++){const h=Math.hypot(T[i][0]-T[i-1][0],T[i][1]-T[i-1][1]);if(r<h){const u=r/h;return[T[i-1][0]+(T[i][0]-T[i-1][0])*u,T[i-1][1]+(T[i][1]-T[i-1][1])*u,j.q[2]]}r-=h}return[...T[T.length-1].slice(0,2),j.q[2]]}
 function entra(i){const p=e.p[i];play.i=i;play.t=0;play.tr={};let m=1.2;for(const k in p.j){play.tr[k]=trilha(k,i);m=Math.max(m,comp(play.tr[k])/VEL)}if(p.g.some(g=>!g.ja))m=Math.max(m,2);if(p.nota)m=Math.max(m,Math.min(8,1.5+p.nota.length*.045));play.d=m+.6;const l=$('leg');l.hidden=false;l.innerHTML=`<b>Passo ${i+1} de ${e.p.length}</b>${p.nota?'\n'+E(p.nota):''}`}
-function toca(){sel=null;const ini=pi>=e.p.length-1?0:pi;play={ini,t:0};entra(ini);pinta();let u=performance.now();const q=a=>{if(!play)return;play.t+=Math.min(.1,Math.max(0,a-u)/1000);u=a;if(play.t>=play.d){if(play.i+1>=e.p.length){para();return}entra(play.i+1)}desenha();play.r=requestAnimationFrame(q)};play.r=requestAnimationFrame(q)}
-function para(){if(!play)return;cancelAnimationFrame(play.r);pi=Math.min(play.i,e.p.length-1);play=null;$('leg').hidden=true;pinta();pede()}
+// o amigo pode mudar a estratégia no meio
+function refazT(){if(!e.p[play.i])return para();play.tr={};for(const k in e.p[play.i].j)play.tr[k]=trilha(k,play.i)}
+function toca(dele){if(!dele&&vendo())manda({t:'play',p:P().id});sel=null;const ini=pi>=e.p.length-1?0:pi;play={ini,t:0};entra(ini);pinta();let u=performance.now();const q=a=>{if(!play)return;play.t+=Math.min(.1,Math.max(0,a-u)/1000);u=a;if(play.t>=play.d){if(play.i+1>=e.p.length){para();return}entra(play.i+1)}pede();play.r=requestAnimationFrame(q)};play.r=requestAnimationFrame(q)}
+function para(){if(!play)return;cancelAnimationFrame(play.r);pi=Math.min(play.i,e.p.length-1);play=null;$('leg').hidden=true;presenca();pinta();pede()}
 
 // ---------- ponteiro
 const dl=(p,a,b)=>{const X=b[0]-a[0],Y=b[1]-a[1],u=Math.max(0,Math.min(1,((p[0]-a[0])*X+(p[1]-a[1])*Y)/(X*X+Y*Y||1)));return Math.hypot(p[0]-a[0]-u*X,p[1]-a[1]-u*Y)},perto=(L,p)=>{let m=1e9;for(let i=1;i<L.length;i++)m=Math.min(m,dl(p,T2(...L[i-1]),T2(...L[i])));return m};
 // tira os pontos que não mudam a forma, para o link ficar curto
 function enxuga(L,t){if(L.length<3)return L;let m=0,j=0;for(let i=1;i<L.length-1;i++){const d=dl(L[i],L[0],L[L.length-1]);if(d>m){m=d;j=i}}return m<=t?[L[0],L[L.length-1]]:[...enxuga(L.slice(0,j+1),t).slice(0,-1),...enxuga(L.slice(j),t)]}
-function acha(a,b,so){const p=P(),h=q=>{const[X,Y]=T2(q[0],q[1]);return Math.hypot(X-a,Y-b)},f=toque?10:4,V=n=>!MP.low||n===lvl;let m=null,d=RJ()+f;for(const k in p.j)if(V(p.j[k].q[2])&&h(p.j[k].q)<d){d=h(p.j[k].q);m={t:'j',k}}if(m||so)return m;
- x.font='600 14px Figtree,sans-serif';for(let i=p.t.length-1;i>=0;i--){const o=p.t[i],[X,Y]=T2(o.q[0],o.q[1]);if(V(o.q[2])&&Math.abs(Y-b)<12+f&&Math.abs(X-a)<x.measureText(o.s||'Texto').width/2+8+f)return{t:'t',i}}
- d=14+f;p.g.forEach((g,i)=>{if(V(g.q[2])&&h(g.q)<d){d=h(g.q);m={t:'g',i}}if(g.de&&V(g.de[2])&&h(g.de)<Math.min(d,8+f)){d=h(g.de);m={t:'g',i,de:1}}});if(m)return m;
- d=5+f;p.d.forEach((r,i)=>{const v=V(r.n)?perto(r.c,[a,b]):1e9;if(v<d){d=v;m={t:'d',i}}});for(const k in p.j){const j=p.j[k],v=j.c.length&&V(j.q[2])?perto([j.q,...j.c],[a,b]):1e9;if(v<d){d=v;m={t:'j',k,c:1}}}return m}
-let gesto=null,toque=false;const dedos=new Map,onde=ev=>{const r=cv.getBoundingClientRect();return[ev.clientX-r.left,ev.clientY-r.top]};
-function larga(){const g=gesto;gesto=null;if(g&&g.a&&g.mexeu){e=JSON.parse(g.a);pinta()}pede()}
-cv.onpointerdown=ev=>{const p=onde(ev);toque=ev.pointerType!=='mouse';if(document.activeElement!==cv)cv.focus({preventScroll:true});cv.setPointerCapture(ev.pointerId);dedos.set(ev.pointerId,p);if(play)para();if(dedos.size===2){larga();const[a,b]=[...dedos.values()];gesto={t:'pinca',d:Math.hypot(a[0]-b[0],a[1]-b[1]),m:[(a[0]+b[0])/2,(a[1]+b[1])/2]};return}if(dedos.size>2)return;
- if(!e||ev.button>0||!BM.length){gesto={t:'pan',p,i:p};return}const m=M2(...p);
- if(fer==='mover'){const s=acha(...p);if(!s){gesto={t:'pan',p,i:p};return}sel={t:s.t,k:s.k,i:s.i};pintaS();gesto={t:'arr',i:p,m,s,a:JSON.stringify(e),o:copia(alvo())};pede();return}
- if(fer==='risco'){const s=acha(...p,true),j=s&&P().j[s.k];
+function acha(a,b,so){const s=e&&achaE(a,b,so);if(s||so||play)return s||null;let m=null,d=toque?26:18;for(const o of BN()){const[X,Y]=T2(...o.p),h=Math.hypot(X-a,Y-b);if(h<d){d=h;m={t:'b',b:o}}}return m}
+function achaE(a,b,so){const p=P(),h=q=>{const[X,Y]=T2(q[0],q[1]);return Math.hypot(X-a,Y-b)},f=toque?10:4,V=n=>!MP.low||n===lvl;let m=null,d=RJ()+f;for(const k in p.j)if(V(p.j[k].q[2])&&h(p.j[k].q)<d){d=h(p.j[k].q);m={t:'j',k}}if(m||so)return m;
+ x.font='600 14px Figtree,sans-serif';for(let i=p.t.length-1;i>=0;i--){const o=p.t[i],[X,Y]=T2(o.q[0],o.q[1]);if(V(o.q[2])&&Math.abs(Y-b)<12+f&&Math.abs(X-a)<x.measureText(o.s||'Texto').width/2+8+f)return{t:'t',i:o.id}}
+ d=14+f;p.g.forEach(g=>{if(V(g.q[2])&&h(g.q)<d){d=h(g.q);m={t:'g',i:g.id}}if(g.de&&V(g.de[2])&&h(g.de)<Math.min(d,8+f)){d=h(g.de);m={t:'g',i:g.id,de:1}}});if(m)return m;
+ d=5+f;p.d.forEach(r=>{const v=V(r.n)?perto(r.c,[a,b]):1e9;if(v<d){d=v;m={t:'d',i:r.id}}});for(const k in p.j){const j=p.j[k],v=j.c.length&&V(j.q[2])?perto([j.q,...j.c],[a,b]):1e9;if(v<d){d=v;m={t:'j',k,c:1}}}return m}
+let gesto=null,toque=false;const onde=ev=>{const r=cv.getBoundingClientRect();return[ev.clientX-r.left,ev.clientY-r.top]};
+// desistiu no meio: devolve só o que este gesto mexeu
+function larga(){const g=gesto;gesto=null;if(g&&g.t==='arr'){sobe();const u=U;U=null;if(u&&Object.keys(u).length){const F={...D.F};for(const k in u)if(u[k]==null)delete F[k];else F[k]=u[k];const q=monta(F,D.id);if(q){troca(q);sobe()}}pinta()}pede()}
+let sT=0;const aoVivo=()=>{if(!junto()||C!==D||sT)return;sT=setTimeout(()=>{sT=0;if(gesto&&gesto.t==='arr')sobe()},60)};
+let dedo=null;const fora=(q,f)=>box.addEventListener(q,ev=>{if(ev.target===cv&&f(ev)){ev.stopPropagation()}},true),box=document.getElementById('box');
+// true: o clique é do quadro. false: segue para o mapa dos Lineups, que move, aproxima e abre os ícones de granada
+fora('pointerdown',ev=>{if(!QD.on)return false;const p=onde(ev);toque=ev.pointerType!=='mouse';if(document.activeElement!==cv)cv.focus({preventScroll:true});if(play){para();return false}
+ // o segundo dedo vira pinça: o primeiro passa para o mapa
+ if(dedo!=null){larga();ptr.set(dedo,uD);dedo=null;return false}if(ptr.size||ev.button>0||!W)return false;const m=M(...p);
+ if(fer==='mover'){const s=acha(...p);if(!s){vazioC=p;return false}sel=s;gesto=s.t==='b'?{t:'bon',i:p,m,o:[...s.b.p]}:{t:'arr',i:p,m,s,a:comeca(),o:copia(alvo())};pintaS()}
+ else if(!e)return false;
+ else if(fer==='risco'){const s=acha(...p,true),j=s&&P().j[s.k];
   // continuar pela ponta de um caminho que já existe
-  let k=j?s.k:null,r=j?[P2(j.q)]:[m];if(!j)for(const q in P().j){const o=P().j[q];if(o.c.length&&(!MP.low||o.q[2]===lvl)){const f=T2(...fim(o));if(Math.hypot(f[0]-p[0],f[1]-p[1])<(toque?20:12)){k=q;r=[P2(o.q),...copia(o.c)]}}}gesto={t:'risco',i:p,u:p,k,r};pede();return}
- if(fer==='gran'){const s=acha(...p,true);gesto={t:'gran',i:p,r:[s?P2(P().j[s.k].q):m,m]};pede();return}
- gesto={t:'texto',i:p}};
-cv.onpointermove=ev=>{const p=onde(ev);if(!dedos.has(ev.pointerId)){if(e&&!play&&fer==='mover'&&ev.pointerType==='mouse'){toque=false;cv.style.cursor=acha(...p)?'pointer':'grab'}return}dedos.set(ev.pointerId,p);const g=gesto;if(!g)return;
- if(g.t==='pinca'){if(dedos.size<2)return;const[a,b]=[...dedos.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),m=[(a[0]+b[0])/2,(a[1]+b[1])/2];cam.x+=m[0]-g.m[0];cam.y+=m[1]-g.m[1];zoom(d/(g.d||1),...m);g.d=d;g.m=m;return}
- if(!g.mexeu&&Math.hypot(p[0]-g.i[0],p[1]-g.i[1])<(toque?7:4))return;g.mexeu=true;
- if(g.t==='pan'){cam.x+=p[0]-g.p[0];cam.y+=p[1]-g.p[1];g.p=p;limita();return}
- const m=M2(...p);if(g.t==='arr'){const X=m[0]-g.m[0],Y=m[1]-g.m[1],o=alvo(),v=q=>[q[0]+X,q[1]+Y];if(g.s.t==='d')o.c=g.o.c.map(v);else if(g.s.de)o.de=[...v(g.o.de),g.o.de[2]];else if(!g.s.c){o.q=[...v(g.o.q),g.o.q[2]];if(g.s.t==='g'){if(o.l){o.l='';o.nome=''}o.ja=0}}
+  let k=j?s.k:null,r=j?[P2(j.q)]:[m];if(!j)for(const q in P().j){const o=P().j[q];if(o.c.length&&(!MP.low||o.q[2]===lvl)){const f=T2(...fim(o));if(Math.hypot(f[0]-p[0],f[1]-p[1])<(toque?20:12)){k=q;r=[P2(o.q),...copia(o.c)]}}}gesto={t:'risco',i:p,u:p,k,r}}
+ else if(fer==='gran'){const s=acha(...p,true);gesto={t:'gran',i:p,r:[s?P2(P().j[s.k].q):m,m]}}
+ else gesto={t:'texto',i:p};dedo=ev.pointerId;uD=p;cv.setPointerCapture(dedo);pede();return true});
+let uD=null,vazioC=null;
+fora('pointermove',ev=>{if(!QD.on)return false;const p=onde(ev);presenca(p,false);if(dedo!==ev.pointerId){if(!ptr.size&&!play&&fer==='mover'&&ev.pointerType==='mouse'){toque=false;cv.style.cursor=acha(...p)?'pointer':''}return false}const g=gesto;uD=p;if(!g)return true;
+ if(!g.mexeu&&Math.hypot(p[0]-g.i[0],p[1]-g.i[1])<(toque?7:4))return true;g.mexeu=true;
+ const m=M(...p);if(g.t==='bon'){const b=sel&&sel.b;if(!b||!BN().includes(b)){gesto=null;return true}if(trB(b))return true;const X=g.o[0]+m[0]-g.m[0],Y=g.o[1]+m[1]-g.m[1],z=chao(X,Y,3);if(z!=null)b.p=[X,Y,z+.05].map(v=>+v.toFixed(2))}else if(g.t==='arr'){if(!alvo()){gesto=U=null;pede();return true}const X=m[0]-g.m[0],Y=m[1]-g.m[1],o=alvo(),v=q=>[q[0]+X,q[1]+Y];if(g.s.t==='d')o.c=g.o.c.map(v);else if(g.s.de)o.de=[...v(g.o.de),g.o.de[2]];else if(!g.s.c){o.q=[...v(g.o.q),g.o.q[2]];if(g.s.t==='g'){if(o.l){o.l='';o.nome=''}o.ja=0}}
   // a origem mexida deixa de ser a do lineup salvo
-  if(g.s.de&&o.l){o.l='';o.nome=''}}
- else if(g.t==='risco'){if(Math.hypot(p[0]-g.u[0],p[1]-g.u[1])>=3){g.r.push(m);g.u=p}}else if(g.t==='gran')g.r[1]=m;pede()};
-const solta=ev=>{if(!dedos.delete(ev.pointerId))return;const g=gesto,p=onde(ev);if(ev.type==='pointercancel'){larga();return}if(!g)return;if(g.t==='pinca'){gesto=null;return}gesto=null;
- if(g.t==='pan'){if(!g.mexeu&&sel){sel=null;pintaS()}}else if(g.t==='arr'){if(g.mexeu)fecha(g.a)}
- else if(g.t==='risco'){if(g.mexeu&&g.r.length>1){const c=enxuga(g.r,1.5/esc()*MP.s).slice(0,400);if(g.k)muda(()=>{P().j[g.k].c=c.slice(1)});else if(!cheio('d'))muda(()=>{P().d.push({n:lvl,c})})}}
- else if(g.t==='gran'){if(!cheio('g'))muda(()=>{P().g.push({k:gk,q:[...(g.mexeu?g.r[1]:M2(...p)),lvl],de:g.mexeu?[...g.r[0],lvl]:null,nome:'',l:'',ja:0})})}
- else if(g.t==='texto'&&!g.mexeu&&!cheio('t')){const a=JSON.stringify(e);P().t.push({q:[...M2(...p),lvl],s:'Texto'});ferramenta('mover');sel={t:'t',i:P().t.length-1};fecha(a);const c=$('sb').querySelector('input');c.focus();c.select()}pede()};
-cv.onpointerup=cv.onpointercancel=solta;cv.oncontextmenu=ev=>ev.preventDefault();
-cv.addEventListener('wheel',ev=>{ev.preventDefault();zoom(Math.exp(-ev.deltaY*(ev.deltaMode?.05:.0016)),...onde(ev))},{passive:false});
-addEventListener('keydown',ev=>{if(!e||ev.target.matches('input,textarea,select'))return;const k=ev.key.toLowerCase(),c=ev.ctrlKey||ev.metaKey;if(gesto)return;
- if(c&&(k==='z'||k==='y')){ev.preventDefault();k==='y'||ev.shiftKey?volta(refeito,feito):volta(feito,refeito);return}if(c||ev.altKey)return;
- if(k===' '&&!ev.target.closest('button,summary,a')){ev.preventDefault();play?para():toca();return}if(k==='escape'){if(play)para();else if(sel){sel=null;pintaS();pede()}else ferramenta('mover');return}if(play)return;
- const f={v:'mover',c:'risco',g:'gran',t:'texto'}[k];if(f)return ferramenta(f);
+  if(g.s.de&&o.l){o.l='';o.nome=''}aoVivo()}
+ else if(g.t==='risco'){if(Math.hypot(p[0]-g.u[0],p[1]-g.u[1])>=3){g.r.push(m);g.u=p}}else if(g.t==='gran')g.r[1]=m;pede();return true});
+const solto=ev=>{if(dedo!==ev.pointerId){if(QD.on&&vazioC){const p=onde(ev);if(sel&&Math.hypot(p[0]-vazioC[0],p[1]-vazioC[1])<6){sel=null;pintaS();pede()}vazioC=null}return false}dedo=null;const g=gesto,p=onde(ev);if(ev.type==='pointercancel'){larga();return true}if(!g)return true;gesto=null;
+ if(g.t==='bon'){if(g.mexeu){if(trB(sel.b))aviso('Este boneco repete um movimento gravado. Tire o movimento em Bonecos para mudar ele de lugar.');else{mexeB();mostra()}}}
+ else if(g.t==='arr'){if(g.mexeu)fecha(g.a);else U=null}
+ else if(g.t==='risco'){if(g.mexeu&&g.r.length>1){const c=enxuga(g.r,1.5/esc()*MP.s).slice(0,400);if(g.k)muda(()=>{P().j[g.k].c=c.slice(1)});else if(!cheio('d'))muda(()=>{P().d.push({id:novoId(),n:lvl,c})})}}
+ else if(g.t==='gran'){if(!cheio('g'))muda(()=>{P().g.push({id:novoId(),k:gk,q:[...(g.mexeu?g.r[1]:M(...p)),lvl],de:g.mexeu?[...g.r[0],lvl]:null,nome:'',l:'',ja:0})})}
+ else if(g.t==='texto'&&!g.mexeu&&!cheio('t')){const a=comeca(),id=novoId();P().t.push({id,q:[...M(...p),lvl],s:'Texto'});ferramenta('mover');sel={t:'t',i:id};fecha(a);const c=$('sb').querySelector('input');c.focus();c.select()}pede();return true};
+fora('pointerup',solto);fora('pointercancel',solto);cv.addEventListener('pointerleave',()=>presenca());
+function tecla(ev){const al=ev.composedPath()[0];if(!al.matches||al.matches('input,textarea,select')||document.querySelector('dialog[open]'))return;const k=ev.key.toLowerCase(),c=ev.ctrlKey||ev.metaKey;if(gesto)return;
+ if(k==='l'&&!c&&!ev.altKey){irLineup();return}if(c&&(k==='z'||k==='y')){ev.preventDefault();k==='y'||ev.shiftKey?volta(refeito,feito):volta(feito,refeito);return}if(c||ev.altKey)return;
+ if(k===' '&&e&&!al.closest('button,summary,a')){ev.preventDefault();play?para():toca();return}if(k==='escape'){if(play)para();else if(sel){sel=null;pintaS();pede()}else ferramenta('mover');return}if(play)return;
+ const f={v:'mover',d:'risco',g:'gran',t:'texto'}[k];if(f)return usa(f);
  if((k==='delete'||k==='backspace')&&sel){ev.preventDefault();tira();return}
- const s={arrowleft:[-1,0],arrowright:[1,0],arrowup:[0,1],arrowdown:[0,-1]}[k];if(s&&sel&&ev.target===cv){ev.preventDefault();const o=alvo(),n=ev.shiftKey?80:16;muda(()=>{if(sel.t==='d')o.c=o.c.map(q=>[q[0]+s[0]*n,q[1]+s[1]*n]);else{o.q=[o.q[0]+s[0]*n,o.q[1]+s[1]*n,o.q[2]];if(sel.t==='g'){o.l='';o.nome='';o.ja=0}}})}});
+ const s={arrowleft:[-1,0],arrowright:[1,0],arrowup:[0,1],arrowdown:[0,-1]}[k];if(s&&sel&&sel.t!=='b'&&al===cv){ev.preventDefault();const o=alvo(),n=ev.shiftKey?80:16;muda(()=>{if(sel.t==='d')o.c=o.c.map(q=>[q[0]+s[0]*n,q[1]+s[1]*n]);else{o.q=[o.q[0]+s[0]*n,o.q[1]+s[1]*n,o.q[2]];if(sel.t==='g'){o.l='';o.nome='';o.ja=0}}})}}
+// no passo 0 as teclas dos Lineups ficam quietas, fora as do zoom
+for(const h of[QB,QS])h.addEventListener('keydown',ev=>{if(QD.on)tecla(ev);ev.stopPropagation()});addEventListener('keydown',ev=>{const c=ev.composedPath();if(!QD.on||/^[0+-]$/.test(ev.key)||c.includes(QB)||c.includes(QS)||document.querySelector('dialog[open]')||!document.getElementById('per').hidden)return;tecla(ev);ev.stopImmediatePropagation()},true);
 // outra aba mexeu: atualiza a lista; a estratégia aberta aqui continua como está
 addEventListener('storage',ev=>{if(ev.key==='estrategias'){EST=leEst();if(!e)pinta()}else if(ev.key==='salvas'||ev.key==='listas')pintaG()});
-addEventListener('hashchange',async()=>{const l=await leLink();if(l)carrega(l.m,l.q);else if(location.hash.startsWith('#e='))aviso(RUIM)});
-const RUIM='Este link de estratégia está quebrado ou incompleto.';
-$('mp').innerHTML=Object.keys(MAPAS).map(m=>`<option value="${m}">${nomeM(m)}</option>`).join('');$('mp').onchange=()=>{const m=$('mp').value;history.replaceState(null,'',`?mapa=${m}`);carrega(m)};
-(async()=>{const l=await leLink();if(!l&&location.hash.startsWith('#e='))setTimeout(()=>aviso(RUIM),300);let u=null;try{u=localStorage.getItem('estrategias_mapa')}catch(x){}const m=[l&&l.m,new URLSearchParams(location.search).get('mapa'),u,'de_mirage'].find(q=>q&&Object.hasOwn(MAPAS,q));ferramenta('mover');carrega(m,l&&l.q)})();
-document.fonts?.ready.then(()=>pede());
+// os Lineups redesenharam o painel deles: acompanha a troca de passo
+let era=null;function mostrou(){const on=QD.on;if(!on&&passo>0)uP=passo===4?1:passo;if(on!==era){era=on;if(!on){para();guardaJa();if(gesto){larga();dedo=null}sel=null;fer='mover'}presenca();if(on&&!e)EST=leEst();pinta()}else pintaS()}
+// um lineup achado entra no passo aberto
+function poeL1(s){const g=dosLineups(s);if(!g||!e)return;if(!P().g.some(o=>o.l===g.l)){if(cheio('g'))return;muda(()=>{const{ls,...o}=g;P().g.push({...o,id:novoId()})})}if(vista==='3d')aviso(`Entrou no passo ${pi+1} de ${e.nome}.`);else{vaiPasso(0);lvl=g.q[2];pede();aviso(`Entrou no passo ${pi+1} de ${e.nome}.`)}}
+ferramenta('mover');
+return{mapa,sala,desenha,leLinkQ,mostrou,poe:poeL1,abre:q=>abre(q,EST.some(o=>o.id===q.id&&iguais(chato(o),chato(q)))?q.id:null),get usa(){return fer!=='mover'||!!gesto||!!play},get e(){return e},get D(){return D},get C(){return C},/* só para os testes */ev:location.hostname==='localhost'?s=>eval(s):null};
