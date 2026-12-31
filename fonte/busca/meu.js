@@ -55,7 +55,7 @@ const EU=(()=>{
  function ligaSom(){if(!cfg.som||SOM.ligado&&SOM.pronto)return;SOM.liga().then(()=>{for(const q of[cfg.p,cfg.s,cfg.f,...Object.values(GRN)])SOM.prepara(q)}).catch(e=>console.error('sons',e))}
  // ---------- troca de arma
  function entra(T,E){E.k=naMao();E.t0=T.t;E.rec=E.ins=E.gl=E.si=E.sol=E.bt=null;E.ip=0;E.zo=E.uz=E.faz=0;E.ult=-999;E.gat=E.novo=0;const a=TABA[E.k];E.prox=T.t+(a?a.sa:sl===3?1:0)*64;corta(E);const h=HA(E.k);if(h&&h.saca)sons(E,h.saca.e,T.t,'a');baixa()}
- function troca(n){const T=TN;if(!T||P3.voa&&n!==4)return n!==4&&T&&aviso('Pouse primeiro: aperte Alt.');const E=est();if(T.solta>0&&n!==4){E.pend=n;return}if(n===sl)return;sl=n;T.bt=T.bm=0;T.pv=null;E.bt=E.sol=null;entra(T,E);if(n!==4&&typeof pintaOn==='function'&&pintaOn()){largaG();PINT=false;mostra()}hud();dicas();pede()}
+ function troca(n){const T=TN;if(!T||P3.voa&&n!==4)return n!==4&&T&&aviso(`Pouse primeiro: aperte ${TJ('Alt')}.`);const E=est();if(T.solta>0&&n!==4){E.pend=n;return}if(n===sl)return;sl=n;T.bt=T.bm=0;T.pv=null;E.bt=E.sol=null;entra(T,E);if(n!==4&&typeof pintaOn==='function'&&pintaOn()){largaG();PINT=false;mostra()}hud();dicas();pede()}
  const troca4=()=>{if(sl!==4)return troca(4);const L=['he','flash','smoke','fire','inc'];poeG(L[(L.indexOf(k)+1)%5])};
  // baixa os pacotes da arma da mão e das outras duas
  function baixa(){if(!G3||!G3.arma)return;for(const q of[naMao(),cfg.p,cfg.s,cfg.f]){const A=G3.arma(q);G3.gestos(q);if(A&&cfg.sk[q])G3.skin(A,cfg.sk[q],0)}if(cfg.lv.length)G3.luva(cfg.lv)}
@@ -172,7 +172,7 @@ const EU=(()=>{
   $('lu').hidden=!(z&&a.z.length>1);document.body.classList.toggle('luneta',!!z);E.semMira=voa?false:!!a&&!!a.z&&a.z.length>1&&!z&&!fora||!$('lu').hidden||fora&&cfg.cam==='frente';E.vivo=S(Math.max(E.t0,E.ult,E.sol||0))<3||!!(E.rec||E.si||E.ins||E.q.length)||Math.hypot(...pu)>.01||Math.hypot(...vp)>.01;return R}
  // ---------- tela: munição e armas embaixo, ajustes
  const ICA=q=>/^knife/.test(q)?'knife':{m4a4:'m4a1',glock18:'glock'}[q]||q,conta=()=>{const e=$('mu');if(!e)return;const q=naMao(),a=TABA[q];e.innerHTML=a?`<b>${pente(q)}</b>${a.rs?` / ${a.rs}`:''}`:''};
- function hudA(){const P=[cfg.p,cfg.s,cfg.f];return P.map((q,i)=>`<button data-s="${i+1}" aria-pressed="${sl===i+1}" aria-label="${NAR[q]}, tecla ${i+1}">${sl===i+1?`<span id="mu"></span><b>${NAR[q]}</b>`:''}${ic(ICA(q),sl===i+1?30:22)}<kbd>${i+1}</kbd></button>`).join('')}
+ function hudA(){const P=[cfg.p,cfg.s,cfg.f];return P.map((q,i)=>`<button data-s="${i+1}" aria-pressed="${sl===i+1}" aria-label="${NAR[q]}, tecla ${TJ(''+(i+1))}">${sl===i+1?`<span id="mu"></span><b>${NAR[q]}</b>`:''}${ic(ICA(q),sl===i+1?30:22)}${BIND.k('jogo',''+(i+1))}</button>`).join('')}
  const poeC=(id,L,v)=>{$(id).innerHTML=L.map(([q,n])=>`<button type="button" data-o="${q}" aria-pressed="${q===v}">${n}</button>`).join('')};
  // ---------- menu Meu personagem: lado, arma, pistola, faca e luvas, cada uma com a sua skin. As escolhas aparecem na hora na mão de quem joga
  const LUV={l5030:'Esportivas',l5031:'De motorista',l5034:'De especialista',l5032:'Faixas',l5033:'De motociclista',l5027:'Bloodhound',l5035:'Hydra',l4725:'Broken Fang'},ABA=[['p','Arma',PRI,1],['s','Pistola',PIS,2],['f','Faca',FAC,3],['g','Luvas',Object.keys(LUV),0]],DES=[[.07,'Nova de fábrica'],[.15,'Pouco usada'],[.38,'Testada em campo'],[.45,'Bem desgastada'],[2,'Veterana de guerra']],nomeD=w=>DES.find(d=>w<d[0])[1];
@@ -192,7 +192,7 @@ const EU=(()=>{
  // volta: quem abriu jogando, com o mouse preso, volta a jogar
  function fechaPer(volta){if(per.hidden)return;per.hidden=true;MIRA.para();if(volta4&&volta4!==sl&&podeV())troca(volta4);volta4=0;if(volta&&TN){if(preP)prende();c3.focus({preventScroll:true})}else if(volta)$('eu0').focus();preP=false}
  // fecha o menu, prende o mouse e já começa a gravar
- function gravaDoMenu(b){if(!podeV())return aviso(P3.voa?'Pouse primeiro: aperte Alt.':'Abra o 3D primeiro.');fechaPer(false);prende();c3.focus({preventScroll:true});comecaP(b)}
+ function gravaDoMenu(b){if(!podeV())return aviso(P3.voa?`Pouse primeiro: aperte ${TJ('Alt')}.`:'Abra o 3D primeiro.');fechaPer(false);prende();c3.focus({preventScroll:true});comecaP(b)}
  $('eu0').onclick=()=>abrePer('p');$('mi0').onclick=()=>abrePer('m');$('bo0').onclick=()=>abrePer('b');$('pex').onclick=()=>fechaPer(true);$('pev').onclick=e=>{const b=e.target.closest('[data-v]');if(b&&b.getAttribute('aria-pressed')!=='true')abaM(b.dataset.v)};addEventListener('keydown',e=>{if(e.code==='Escape'&&!per.hidden&&!document.querySelector('dialog[open]')){e.preventDefault();e.stopImmediatePropagation();fechaPer(true)}},true);document.addEventListener('pointerlockchange',()=>{if(preso())fechaPer(false)});
  $('pea').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;aba=b.dataset.a;$('peb').value='';painel();$('peg').scrollTop=0;$('pea').querySelector(`[data-a="${aba}"]`).focus({preventScroll:true});mostraP(false)};
  const tipo=q=>{$('peb').value='';if(aba==='g'){tipoL=q;painel()}else{cfg[aba]=q;mudou();mostraP(true)}$('peg').scrollTop=0};$('pet').onchange=()=>tipo($('pet').value);
@@ -200,7 +200,7 @@ const EU=(()=>{
  for(const i of['pea','peg'])$(i).addEventListener('error',e=>{const m=e.target;if(m.tagName!=='IMG')return;const b=m.closest('button'),q=b.dataset.k||qual(b.dataset.a||aba);if(LUV[q])m.remove();else m.outerHTML=ic(ICA(q),26)},true);
  $('pew').oninput=()=>{const w=+$('pew').value;$('pewt').textContent=`${nomeD(w)}, ${w.toFixed(3).replace('.',',')}`};
  const muda1=(i,v)=>{const z=aba==='g'?[...cfg.lv]:[...cfg.sk[cfg[aba]]||[]];if(!z.length)return;z[aba==='g'?i+1:i]=v;if(aba==='g')cfg.lv=z;else cfg.sk[cfg[aba]]=z;mudou();mostraP(false)};
- $('pew').onchange=()=>muda1(2,+(+$('pew').value).toFixed(3));$('pes').onchange=()=>muda1(1,Math.max(0,Math.min(1000,Math.round(+$('pes').value)||0)));$('pei').onclick=()=>{if(podeV()){mostraP(false);if(!est().ins)mostraP(true)}else if(P3.voa)aviso('Pouse primeiro: aperte Alt.')};
+ $('pew').onchange=()=>muda1(2,+(+$('pew').value).toFixed(3));$('pes').onchange=()=>muda1(1,Math.max(0,Math.min(1000,Math.round(+$('pes').value)||0)));$('pei').onclick=()=>{if(podeV()){mostraP(false);if(!est().ins)mostraP(true)}else if(P3.voa)aviso(`Pouse primeiro: aperte ${TJ('Alt')}.`)};
  function mudou(){guarda();painel();if(TN){const E=est();if(E.k!==naMao())entra(TN,E);baixa();if(cfg.som&&SOM.pronto)for(const q of[cfg.p,cfg.s,cfg.f])SOM.prepara(q)}hud();dicas();pede()}
  // cada lado guarda a sua arma e a sua pistola; a faca escolhida vale para os dois
  function lado(v){if(v===cfg.lado)return;cfg.ou[cfg.lado]={p:cfg.p,s:cfg.s};const o=cfg.ou[v]||PAD[v];cfg.p=o.p;cfg.s=o.s;if(cfg.f===PAD[cfg.lado].f)cfg.f=PAD[v].f;cfg.lado=v;if(TN)est().an={};mudou()}

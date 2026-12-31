@@ -69,7 +69,7 @@ function pinta(){const s=$('side'),foco=document.activeElement&&s.contains(docum
  <div class="row"><button class="pri" data-a="play" style="flex:1">${play?'Parar':'Assistir'}</button>${e.p.length>1?'<button data-a="menosp">Apagar passo</button>':''}</div>
  <h3>Jogadores</h3><p class="lb">Seu time</p>${jg(e.lado)}<p class="lb">Adversário</p>${jg(o)}
  <h3>Granadas</h3><div class="seg" role="group" aria-label="Quais granadas"><button data-a="minhas" aria-pressed="${aba==='minhas'}">Minhas</button><button data-a="usadas" aria-pressed="${aba==='usadas'}">Mais usadas</button></div><div class="chips" id="gf"></div><div id="gl"></div>
- ${rec?'':`<button class="g" data-a="link" style="margin-top:18px">Copiar link para o time</button>`}<details id="mais"${ab?' open':''}><summary>Mais opções</summary><div class="row"><button data-a="dupla">Duplicar</button>${rec?'':'<button data-a="apaga">Apagar estratégia</button>'}</div></details>`;pintaG();$('gl').scrollTop=ro}
+ ${rec?'':`<button class="g" data-a="link" style="margin-top:18px">Copiar link para o time</button>`}<details id="mais"${ab?' open':''}><summary>Mais opções</summary><div class="row"><button data-a="dupla">Duplicar</button><button data-a="teclas">Trocar teclas</button>${rec?'':'<button data-a="apaga">Apagar estratégia</button>'}</div></details>`;pintaG();$('gl').scrollTop=ro}
  if(fk){const b=s.querySelector(fk);if(b)b.focus({preventScroll:true})}pintaS()}
 $('side').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;const D=b.dataset,a=D.a;
  if(D.ab)abre(EST.find(q=>q.id===D.ab));else if(D.la)apaga(EST.find(q=>q.id===D.la));else if(D.p)passo(+D.p);else if(D.j){para();poeJ(D.j)}else if(D.li!=null){lista=D.li;pintaG();$('gf').querySelector('[aria-pressed=true]')?.focus()}else if(D.g){para();poeG(GL[+D.g])}
@@ -77,7 +77,7 @@ $('side').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;const D=
  else if(a==='ladoT'||a==='ladoC')trocaLado(a[4]);else if(a==='minhas'||a==='usadas'){aba=a;pinta()}
  else if(a==='menosp'){const i=pi;para();muda(()=>{e.p.splice(i,1);pi=Math.max(0,i-1);sel=null});aviso(`Passo ${i+1} apagado.`,()=>volta(feito,refeito))}
  else if(a==='link')manda();else if(a==='apaga')apaga(e);
- else if(a==='dupla'||a==='guarda'){const q=copia(e);q.id=novoId();if(a==='dupla')q.nome=(q.nome.slice(0,52)+' (cópia)');if(grava(A=>[q,...A])){sai();abre(q);aviso(a==='dupla'?'Cópia criada.':'Guardada nas suas estratégias.')}}};
+ else if(a==='teclas')BIND.abre('quadro');else if(a==='dupla'||a==='guarda'){const q=copia(e);q.id=novoId();if(a==='dupla')q.nome=(q.nome.slice(0,52)+' (cópia)');if(grava(A=>[q,...A])){sai();abre(q);aviso(a==='dupla'?'Cópia criada.':'Guardada nas suas estratégias.')}}};
 // trocar de lado leva o seu time para o spawn do outro lado só enquanto nada foi montado; depois muda só as cores e quem é adversário
 function trocaLado(l){if(e.lado===l)return;para();muda(()=>{const p=P(),v=e.lado,novo=e.p.length===1&&!p.g.length&&!p.d.length&&!p.t.length&&Object.keys(p.j).every(k=>k[0]===v&&!p.j[k].c.length);e.lado=l;if(novo){p.j={};nasce(l).forEach((q,i)=>p.j[l+(i+1)]={q,c:[]})}else for(const q of e.p)if(!Object.keys(q.j).some(k=>k[0]===l))nasce(l).forEach((s,i)=>q.j[l+(i+1)]={q:s,c:[]});sel=null})}
 $('side').addEventListener('change',ev=>{const t=ev.target;if(t.id==='nome'){const v=t.value.trim();if(v&&v!==e.nome){const a=JSON.stringify(e);e.nome=v;feito.push([a,pi]);refeito=[];guarda();$('de').disabled=false;$('re').disabled=true}else t.value=e.nome}});
@@ -205,3 +205,6 @@ const RUIM='Este link de estratégia está quebrado ou incompleto.';
 $('mp').innerHTML=Object.keys(MAPAS).map(m=>`<option value="${m}">${nomeM(m)}</option>`).join('');$('mp').onchange=()=>{const m=$('mp').value;history.replaceState(null,'',`?mapa=${m}`);carrega(m)};
 (async()=>{const l=await leLink();if(!l&&location.hash.startsWith('#e='))setTimeout(()=>aviso(RUIM),300);let u=null;try{u=localStorage.getItem('estrategias_mapa')}catch(x){}const m=[l&&l.m,new URLSearchParams(location.search).get('mapa'),u,'de_mirage'].find(q=>q&&Object.hasOwn(MAPAS,q));ferramenta('mover');carrega(m,l&&l.q)})();
 document.fonts?.ready.then(()=>pede());
+// teclas trocadas (teclas.js)
+BIND.onde=()=>!e||document.querySelector('dialog[open]')?null:['quadro'];
+BIND.muda=()=>{for(const[f,n,t]of[['mover','Mover','V'],['risco','Caminho','C'],['gran','Granada','G'],['texto','Texto','T']])document.querySelector(`#fe [data-f=${f}]`).title=`${n} (${BIND.t('quadro',t)})`};BIND.muda();
