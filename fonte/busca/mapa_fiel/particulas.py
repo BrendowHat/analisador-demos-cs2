@@ -1,3 +1,4 @@
+# (a espuma da cachoeira da Anubis ficou de fora: ela é pintada dentro da água do jogo, com textura de dados)
 # partículas fixas dos mapas (chuva da Train, vapor e goteiras da Overpass...) -> busca/particulas.json e busca/particulas.webp
 # lê a receita .vpcf do jogo e guarda, por emissor, os números que o desenho em busca3v.js usa (17 vec4)
 # uso: python3 particulas.py <pasta com txt/ das .vpcf decompiladas, tex/ das texturas e e/<mapa>/ das entidades> <pasta busca do site>
@@ -36,7 +37,7 @@ g=lambda n,p:f'{J}/tex/{n}/{n}{p}.png'
 folha('glow_square_01_edgeblur',[g('glow_square_01_edgeblur','')]);sp='water_explosion_splash_01_only_surface';folha(sp,[g(sp,f'_seq0_{round(i*52/15)}') for i in range(16)])
 folha('water_drop',[g('water_drop','')]);folha('blood_spray_4',[g('blood_spray_4',f'_seq0_{i*2}') for i in range(12)]);folha('blood_spray_1',[g('blood_spray_1',f'_seq0_{i*3}') for i in range(8)])
 folha('smoke1',[g('smoke1',f'_seq{i}') for i in range(6)]);folha('smokeloop_i_0_sc',[g('smokeloop_i_0_sc',f'_seq0_{i*16}') for i in range(4)]);folha('smokeloop_i_0_sc_hardedge',[g('smokeloop_i_0_sc_hardedge',f'_seq1_{i*16}') for i in range(4)])
-folha('paper',[g('paper',f'_seq{i}') for i in range(10)]);folha('fleks3',[g('fleks3',f'_seq{i*8}') for i in range(8)]);folha('water_surface_ring_wobbly_foam',[g('water_surface_ring_wobbly_foam','')])
+folha('paper',[g('paper',f'_seq{i}') for i in range(10)]);folha('fleks3',[g('fleks3',f'_seq{i*8}') for i in range(8)]);
 TEX['vistasmokev1_emods']=TEX['smokeloop_i_0_sc'] # a nuvem desse arquivo é só um recorte de fumaça parecido
 def num(x,d=0):
     if x is None:return(d,d)
@@ -111,12 +112,11 @@ def camadas(f,vis=None):
         elif os.path.exists(f'{J}/txt/{c}') and 'screen_fog' not in c and 'volume_initial' not in c:R+=camadas(c)
     return R
 FIXO={'inferno':[('maps/de_overpass/overpass_steam_rising_noise.vpcf',[-1420.079,821.739,-24.408],[0,330,0]),('maps/de_overpass/overpass_steam_rising_noise.vpcf',[-1674.455,764.256,-21.141],[0,330,0])],
- 'anubis':[('water_fx/waterfall_anubis.vpcf',[1821,1895.285,-74.755],[0,281,0]),('water_fx/waterfall_anubis.vpcf',[1724.813,1997.512,-77.401],[0,11,0])],
  'mirage':[('maps/de_dust/dust_fog_volume_128_128.vpcf',[-2232,1028,-80],[0,0,0]),('maps/de_dust/dust_devil_paper.vpcf',[-2901.17,912,-88],[0,0,0])]}
 CAM={'node_2_62088_14238_160':[-75.32,154.95,-1.21],'node_2_62088_14238_172':[-74.85,144.27,-.16],'node_2_62088_14238_206':[-64,129,-2],'node_2_62088_14238_263':[-52.09,92.86,1.5]} # fim do caminho reto de cada saída de vapor (.vsnap)
 E={'v':1,'c':{},'m':{}}
 nl=lambda s:[float(x) for x in s.strip('[] ').split(',')]
-for m in('train','overpass','inferno','anubis','mirage'):
+for m in('train','overpass','inferno','mirage'):
     L=FIXO.get(m) or [(d['effect_name'][10:],nl(d['origin']),nl(d['angles']),os.path.basename(d.get('snapshot_file','')).split('.')[0]) for d in ents(glob.glob(f'{J}/e/{m}/maps/de_{m}/entities/default_ents.vents')[0])]
     X=E['m']['de_'+m]=[]
     for f,o,a,*c in L:
