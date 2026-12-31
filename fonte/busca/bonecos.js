@@ -50,7 +50,7 @@ const piorP=q=>protB().reduce((m,b)=>Math.max(m,cegaDe(q,olhoB(b),b.yaw,b.pit||0
 // os lineups da lista não valem mais
 function perdeP(){if(!RS.length&&!busy)return;RS=[];sel=-1;anula();if(passo===3)passo=2}
 const mexeB=()=>{if(k==='flash'&&(RS.some(r=>r.px!=null)||busy&&protB().length))perdeP();gravaB();if(bonecando()||area.bon){area=[];area.bon=false;RS=[];sel=-1;anula()}CACHE={};if(OP.bon&&!alvoB())OP.bon=false;poeAreaB()};
-function poeB(p,yaw){const L=BN();if(L.length>=MAXB){aviso(`Dá para pôr até ${MAXB} bonecos.`);return-1}L.push({p:p.map(n2),yaw:Math.round(yaw),ag:false,col:true,t:'T'});BA=L.length-1;mexeB();mostra();return BA}
+function poeB(p,yaw){const L=BN();if(L.length>=MAXB){aviso(`Dá para pôr até ${MAXB} bonecos.`);return-1}L.push({p:p.map(n2),yaw:Math.round(yaw),ag:false,col:true,t:'T'});BA=L.length-1;AB=L[BA];mexeB();mostra();return BA}
 // copia você: mesmo lugar, mesma mira, em pé ou agachado
 function euB(){const L=BN(),ag=TN?TN.ag>.5:false;const i=poeB(P3.p,P3.yaw);if(i<0)return;const b=L[i];b.yaw=+P3.yaw.toFixed(2);b.pit=+P3.pit.toFixed(2);b.ag=ag;b.p=P3.p.map(v=>+v.toFixed(2));mexeB();mostra();aviso(`${nomeB(i)} no seu lugar, com a sua mira, ${ag?'agachado':'em pé'}.`,()=>tiraB(i))}
 let REC=null;function gravaP(){const T=TN;if(!REC||!T||T.t<REC.n)return;REC.n=T.t+4;REC.L.push([...P3.p.map(v=>+v.toFixed(1)),+P3.yaw.toFixed(1),+P3.pit.toFixed(1),+T.ag.toFixed(2),P3.ch?0:1]);if(REC.L.length>=480)paraP()}
