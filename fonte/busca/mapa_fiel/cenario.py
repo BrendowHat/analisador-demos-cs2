@@ -7,7 +7,9 @@ sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from g import abre
 import vt
 Image.MAX_IMAGE_PIXELS=None
-M,GL,LM,VP,ESC,SC,OR,SAI=sys.argv[1:9];ESC=float(ESC);SC=float(SC);OR=np.array([float(x) for x in OR.split(',')]);vt.mapa(VP);J,acc=abre(GL);D=os.path.dirname(GL)+'/'
+M,GL,LM,VP,ESC,SC,OR,SAI=sys.argv[1:9];PEC=None
+if len(sys.argv)>10:PEC={(a,b):c for a,b,c in json.load(open(sys.argv[9]))};VIS=sys.argv[10] # modo peças: ver pecas.py
+ESC=float(ESC);SC=float(SC);OR=np.array([float(x) for x in OR.split(',')]);vt.mapa(VP);J,acc=abre(GL);D=os.path.dirname(GL)+'/'
 gm=lambda c:np.where(c<=.0031308,c*12.92,1.055*np.maximum(c,1e-9)**(1/2.4)-.055);lin=lambda c:np.where(c<=.04045,c/12.92,((c+.055)/1.055)**2.4)
 # contas de cor do material, as mesmas de ajuste.py
 LW=np.array([.2125,.7154,.0721]);LN=LW/np.linalg.norm(LW);c_=np.cross(LN,[0,0,1]);a_=np.arctan2(np.linalg.norm(c_),LN[2]);x,y,z=c_/np.linalg.norm(c_);K=np.array([[0,-z,y],[z,0,-x],[-y,x,0]]);Ro=(np.eye(3)+np.sin(a_)*K+(1-np.cos(a_))*K@K).T
@@ -59,8 +61,9 @@ MT=[];MI={};G=[];FX=[];sem=collections.Counter()
 for n in J['nodes']:
     if 'mesh' not in n:continue
     R=np.array(n['matrix'],'f8').reshape(4,4).T if 'matrix' in n else np.eye(4)
-    for p in J['meshes'][n['mesh']]['primitives']:
-        nm=n['name'];cinza=re.search(r'reflectivity_(\d+)b?_?',nm)
+    for ip,p in enumerate(J['meshes'][n['mesh']]['primitives']):
+        if PEC is not None and (n['mesh'],ip) not in PEC:continue
+        nm=n['name'] if PEC is None else PEC[n['mesh'],ip];cinza=re.search(r'(?:reflectivity|gray)_(\d+)b?_?',nm)
         if 'material' not in p:
             if not cinza:sem[re.sub(r'_fragment\d+$','',nm)]+=J['accessors'][p['indices']]['count']//3;continue
             mt={'name':'cinza','cz':int(cinza[1])/100};v={}
@@ -102,7 +105,7 @@ for j,(mt,v) in enumerate(MT):
         # quantas unidades cada volta da textura cobre e de quão perto se vê: o tamanho dela sai daí (um ponto da textura por ponto da tela)
         W=[];S=[]
         for e in g:
-            p,q=e['P'][e['i']].reshape(-1,3,3),e['U'][e['i']].reshape(-1,3,2);ar=np.linalg.norm(np.cross(p[:,1]-p[:,0],p[:,2]-p[:,0]),axis=1);y,z=q[:,1]-q[:,0],q[:,2]-q[:,0];au=np.abs(y[:,0]*z[:,1]-y[:,1]*z[:,0]);ok=(ar>1e-3)&(au>1e-9);d=np.maximum(np.linalg.norm(np.maximum(np.abs(p.mean(1))-[2600,2600,300],0),axis=1),500)
+            p,q=e['P'][e['i']].reshape(-1,3,3),e['U'][e['i']].reshape(-1,3,2);ar=np.linalg.norm(np.cross(p[:,1]-p[:,0],p[:,2]-p[:,0]),axis=1);y,z=q[:,1]-q[:,0],q[:,2]-q[:,0];au=np.abs(y[:,0]*z[:,1]-y[:,1]*z[:,0]);ok=(ar>1e-3)&(au>1e-9);d=np.maximum(np.linalg.norm(np.maximum(np.abs(p.mean(1))-[2600,2600,300],0),axis=1),500) if PEC is None else np.full(len(p),240.)
             S+=list(np.sqrt(ar[ok]/au[ok])/d[ok]/.00085);W+=list(ar[ok]/d[ok]**2)
         if S:o=np.argsort(S);S=np.array(S)[o];W=np.cumsum(np.array(W)[o]);nec=S[np.searchsorted(W,.9*W[-1]).clip(0,len(S)-1)]
         else:nec=256
@@ -111,6 +114,9 @@ for j,(mt,v) in enumerate(MT):
             im=CO[ch];s=min(max(im.shape[:2]),nec*1.1);s=1024 if s>=700 else 512 if s>=330 else 256;m[q]=poe(ch,im,s)
         if I.get('g_bModelTint1' if env else 'x',1)==0:m['st']=1
         if env:m['lu']=1
+    if I.get('F_SELF_ILLUM') and F.get('g_flSelfIllumScale',1)>0:
+        k=vt.ler(v['TextureParams'].get('g_tSelfIllumMask',''),512)
+        if k is not None and k[...,:3].max()>8:m['e']=[poe(('m',v['TextureParams']['g_tSelfIllumMask']),k[...,:3],512)[1],round(float(F.get('g_flSelfIllumScale',1)*2**F.get('g_flSelfIllumBrightness',0)),3)]
     if al==1:m['r']=round(float(np.clip(F.get('g_flAlphaTestReference',.5),.2,.6)),3)
     mats.append(m)
 # ---------- efeitos sem luz (nuvens, brilho do sol, vapor): textura x três máscaras que andam
@@ -125,12 +131,41 @@ for mt,v,e in FX:
     fx.append(dict(n=mt['name'],a=-1 if c is None else c,m=[-1]*3 if un else [alfa(T.get('g_tMask%d'%k)) for k in(1,2,3)],s=sum((w('g_vMask%dScale'%k,[1,1]) for k in(1,2,3)),[]),p=sum((w('g_vMask%dPanSpeed'%k,[0,0]) for k in(1,2,3)),[]),r=w('g_vTexCoordScrollSpeed',[0,0]),b=f('g_flColorBoost',1),o=f('g_flOpacityScale',1),ad=int(I.get('F_ADDITIVE_BLEND',0) or un and I.get('F_BLEND_MODE')==4),nb=int(I.get('g_bFogEnabled',1)),fr=[f('g_flFresnelMin',0),f('g_flFresnelMax',1),f('g_flFresnelExponent',.001),f('g_flFresnelFalloff',1)],fd=[f('g_flFadeMin',0),f('g_flFadeMax',1),f('g_flFadeDistance',1),f('g_flFadeFalloff',1)],t=[round(float(x),4) for x in e['t']]))
     if I.get('F_TWOTEXTURE') and T.get('g_tColor2'):x=vt.ler(T['g_tColor2'],512);fx[-1]['m'][0]=poe(('m',T['g_tColor2']),np.dstack([x[...,3]]*3),512)[1] if x is not None else -1
     q=fx.pop();ix.append(fx.index(q) if q in fx else len(fx));fx.extend([q] if ix[-1]==len(fx) else [])
+# ---------- peças do mapa: recorta da luz do jogo só o pedaço de cada uma; a que não tem lugar na luz herda a do ponto mais próximo do mapa virado para o mesmo lado
+AT=None
+if PEC is not None:
+    import gzip;from scipy.spatial import cKDTree;from scipy.sparse import coo_matrix;from scipy.sparse.csgraph import connected_components as cc
+    ir=OpenEXR.File(LM+'irradiance.exr').channels();ir=np.minimum(np.maximum(np.nan_to_num((ir['RGBA'] if 'RGBA' in ir else ir['RGB']).pixels[...,:3].astype('f4')),0),24);so=cv2.imread(LM+'direct_light_shadows.png',-1);so=so[...,2] if so.ndim==3 else so;R=ir.shape[0];RS=so.shape[0]/R
+    b=open(VIS,'rb').read();b=gzip.decompress(b) if b[:2]==b'\x1f\x8b' else b;o=struct.unpack('<I',b[4:8])[0];H=json.loads(b[8:8+o]);o+=8;W=np.frombuffer(np.asarray(mo.decode_vertex_buffer(H['nv'],24,b[o:o+H['tam'][0]])).tobytes(),np.dtype([('p','<u2',3),('m','<u2'),('u','<i2',2),('l','<u2',2),('t','u1',4),('n','i1',4)]));W=W[W['l'][:,0]<65535]
+    AR=cKDTree(np.c_[W['p']/65535*H['ex']+np.array(H['mn']),W['n'][:,:3]/127*48].astype('f4'));CH=[] # [largura, altura, x0, y0, quem recebe, índices] em pontos da luz
+    pin=lambda q:(ir[np.clip((q[:,1]*R).astype(int),0,R-1),np.clip((q[:,0]*R).astype(int),0,R-1)],so[np.clip((q[:,1]*R*RS).astype(int),0,so.shape[0]-1),np.clip((q[:,0]*R*RS).astype(int),0,so.shape[1]-1)])
+    for mj,e in G:
+        if 'black' in MT[mj][1].get('ShaderName',''):e['L']=None;continue
+        if e['L'] is not None:
+            q=e['L']*ESC*R;_,w=np.unique(np.round(q*4).astype(int),axis=0,return_inverse=True);w=w.ravel();T=w[e['i']].reshape(-1,3);n=w.max()+1;_,c=cc(coo_matrix((np.ones(len(T)*2),(np.r_[T[:,0],T[:,1]],np.r_[T[:,1],T[:,2]])),(n,n)),False);c=c[w]
+            for k in np.unique(c):z=np.nonzero(c==k)[0];a,d=np.floor(q[z].min(0)).astype(int)-1,np.ceil(q[z].max(0)).astype(int)+1;f=None if max(d-a)<1000 else (lambda x:(np.median(x[0],0),np.median(x[1])))(pin(e['L'][z]*ESC));CH.append([*((d-a) if f is None else (4,4)),*a,e,z,f])
+        else:
+            k=np.c_[np.round(e['P']/24),np.argmax(np.abs(e['N']),1)*2+(np.take_along_axis(e['N'],np.argmax(np.abs(e['N']),1)[:,None],1)[:,0]>0)].astype(int);_,w=np.unique(k,axis=0,return_inverse=True);w=w.ravel()
+            for c in range(w.max()+1):
+                z=np.nonzero(w==c)[0];_,j=AR.query(np.r_[e['P'][z].mean(0),e['N'][z].mean(0)*48],k=12);a,d=pin(W['l'][j]/65534.);CH.append([4,4,0,0,e,z,(np.median(a,0),np.median(d))])
+        e['LO']=e['L'];e['L']=np.zeros((len(e['P']),2))
+    CH.sort(key=lambda c:-c[1]);LG=2048 if sum(c[0]*c[1] for c in CH)>4e5 else 1024;x=y=h=0;PO=[]
+    for c in CH:
+        if x+c[0]>LG:x=0;y+=h;h=0
+        PO.append((x,y));x+=c[0];h=max(h,c[1])
+    AL=max(64,(y+h+63)//64*64);AT=(np.zeros((AL,LG,3),'f4'),np.zeros((AL,LG),'u1'))
+    for c,(x,y) in zip(CH,PO):
+        w,h,a,d,e,z,f=c;yy,xx=np.mgrid[d:d+h,a:a+w].clip(0,R-1)
+        if f is None:AT[0][y:y+h,x:x+w]=ir[yy,xx];AT[1][y:y+h,x:x+w]=so[((yy+.5)*RS).astype(int),((xx+.5)*RS).astype(int)]
+        else:AT[0][y:y+h,x:x+w]=f[0];AT[1][y:y+h,x:x+w]=f[1]
+        e['L'][z]=[(x+2)/LG,(y+2)/AL] if f is not None else (e['LO'][z]*ESC*R-[a,d]+[x,y])/[LG,AL]
+    print(M,'luz',LG,AL,'pedaços',len(CH))
 # ---------- junta: ordem opaco, recorte, transparente, efeito
 todos=[(mats[j]['al'],j,e) for j,e in G]+[(3,len(mats)+ix[k],x[2]) for k,x in enumerate(FX)];todos.sort(key=lambda x:(x[0],x[1]));mn=np.min([e['P'].min(0) for _,_,e in todos],0);mx=np.max([e['P'].max(0) for _,_,e in todos],0);ex=mx-mn
 DT=np.dtype([('p','<u2',3),('m','<u2'),('u','<i2',2),('l','<u2',2),('t','u1',4),('n','i1',4)]);VV=[];II=[];c=0;fi=[0]*4;ue={}
 for _,j,e in todos:e['U']=e['U']-np.floor(e['U'].mean(0));ue[j]=max(ue.get(j,1e-3),float(np.abs(e['U']).max()))
 for al,j,e in todos:
-    n=len(e['P']);a=np.zeros(n,DT);a['p']=np.round((e['P']-mn)/ex*65535);a['m']=j;a['u']=np.round(e['U']*min(8192,32000/ue[j]));a['l']=65535 if e['L'] is None else np.round(np.clip(e['L']*ESC,0,1)*65534).astype('u2')
+    n=len(e['P']);a=np.zeros(n,DT);a['p']=np.round((e['P']-mn)/ex*65535);a['m']=j;a['u']=np.round(e['U']*min(8192,32000/ue[j]));a['l']=65535 if e['L'] is None else np.round(np.clip(e['L']*(1 if PEC is not None else ESC),0,1)*65534).astype('u2')
     if al==3:C=e['C'] if e['C'] is not None else np.ones((n,4));a['t']=np.round(np.clip(np.c_[np.sqrt(np.clip(C[:,:3],0,1)),C[:,3] if C.shape[1]>3 else np.ones(n)],0,1)*255)
     else:a['t'][:,:3]=np.round(np.sqrt(np.clip(e['t'],0,1))*255);a['t'][:,3]=np.round(np.clip(e['B'],0,1)*255)
     a['n'][:,:3]=np.round(e['N']*127);VV.append(a);II.append(e['i']+c);c+=n;fi[al]+=len(e['i'])
@@ -142,8 +177,11 @@ for k in fi[:3]:
 _,pr=np.unique(I,return_index=True);od=I[np.sort(pr)];nv=np.zeros(len(V),'u4');nv[od]=np.arange(len(od));I=nv[I];V=V[od]
 EV=bytes(mo.encode_vertex_buffer(np.ascontiguousarray(V).view('u1').reshape(len(V),24),len(V),24));EI=bytes(mo.encode_index_buffer(np.ascontiguousarray(I),len(I),len(V)))
 # ---------- luz gravada do cenário: em cima a cor (raiz cúbica de luz/24), embaixo a sombra do sol
-ir=OpenEXR.File(LM+'irradiance.exr').channels();ir=np.maximum(np.nan_to_num((ir['RGBA'] if 'RGBA' in ir else ir['RGB']).pixels[...,:3].astype('f4')),0)
-so=cv2.imread(LM+'direct_light_shadows.png',-1);so=so[...,2] if so.ndim==3 else so;s=min(1024,ir.shape[0]);ir=tam(np.minimum(ir,24),s);so=tam(so[...,None],s).reshape(s,s);b=io.BytesIO();Image.fromarray(np.vstack([np.round(np.cbrt(ir/24)*255).astype('u1'),np.dstack([so]*3).astype('u1')])).save(b,'WEBP',quality=92,method=5)
+if PEC is None:
+    ir=OpenEXR.File(LM+'irradiance.exr').channels();ir=np.maximum(np.nan_to_num((ir['RGBA'] if 'RGBA' in ir else ir['RGB']).pixels[...,:3].astype('f4')),0)
+    so=cv2.imread(LM+'direct_light_shadows.png',-1);so=so[...,2] if so.ndim==3 else so;s=min(1024,ir.shape[0]);ir=tam(np.minimum(ir,24),s);so=tam(so[...,None],s).reshape(s,s)
+else:ir,so=AT
+b=io.BytesIO();Image.fromarray(np.vstack([np.round(np.cbrt(ir/24)*255).astype('u1'),np.dstack([so]*3).astype('u1')])).save(b,'WEBP',quality=92,method=5)
 lu=(so<128)&(ir.sum(-1)>.05);am=[round(float(x),4) for x in(np.median(ir[lu],0) if lu.sum()>50 else ir.reshape(-1,3)[ir.sum(-1).ravel()>.02].mean(0))]
 b=[EV,EI,b.getvalue()]+LT[1024]+LT[512]+LT[256];h=dict(v=1,m=M,nv=len(V),ni=len(I),fx=fi,mn=[round(float(x),3) for x in mn],ex=[round(float(x),3) for x in ex],am=am,mat=mats,ef=fx,n=[len(LT[1024]),len(LT[512]),len(LT[256])],tam=[len(x) for x in b])
 j=json.dumps(h,separators=(',',':')).encode();j+=b' '*(-len(j)%4);open(SAI,'wb').write(b'FUN1'+struct.pack('<I',len(j))+j+b''.join(b))
