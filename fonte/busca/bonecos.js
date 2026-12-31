@@ -30,14 +30,14 @@ function fogoDe(r,kk=k){const tipo=fogoT(kk),id=tipo;if(r.fg&&r.fg.id===id)retur
  return r.fg={id,tipo,q,S,N:S[m],c,G}}
 // chance de pegar no boneco e em quanto tempo
 function fogoNo(r,p){const f=fogoDe(r),T=f.S.map(N=>pegaFogo(N,p,FOGO[f.tipo].r)).filter(t=>t<9).sort((a,b)=>a-b),v=FOGO[f.tipo].v;return{ch:T.length/f.S.length,t:T.length?T[T.length>>1]:null,s:T.reduce((a,t)=>a+v-t,0)/f.S.length}}
-// lugares onde a granada precisa cair (fogo) ou explodir (HE) para pegar cada boneco. V: 2 por boneco pego, mais 1 quando pega todos esses com força
+// lugares onde a granada precisa cair (fogo) ou explodir (HE) para pegar cada boneco. V: 2 por boneco pego, mais 1 quando pega todos esses com força (HE: três quartos do dano máximo)
 const nivV=(E,fraco,forte)=>{const A=E.filter(e=>e>=fraco);return A.length*2+(A.length&&A.every(e=>e>=forte)?1:0)};
 function ondeFogo(A,de){const tp=fogoT(),F=FOGO[tp],M=new Map,L=[],V=[];for(const{p}of A)cels(p[0],p[1],F.R+F.r,(X,Y,Z)=>{if(X/16&1||Y/16&1||Math.abs(Z-p[2])>150)return;M.set(X+','+Y+','+Math.round(Z),[X,Y,Z])});
  for(const c of M.values()){const d=Math.atan2(c[1]-de[1],c[0]-de[0]),S=[];for(let i=0;i<8;i++)S.push(espalha([c[0],c[1],c[2]+2],tp,d+(i%4-1.5)*.5,1+i*7919));const v=nivV(A.map(b=>S.filter(N=>pegaFogo(N,b.p,F.r)<9).length/8),.25,.75);if(v){L.push([...c,24]);V.push(v)}}
  // beirada onde não dá para pisar não está na grade: em volta de cada boneco vale como última opção
  for(const{p}of A){L.push([...p,tp?100:150]);V.push(1)}return{L,V,dz:45}}
 function ondeHE(A){const M=new Map,L=[],V=[],G=40;for(const{p}of A){const a=Math.round(p[0]/G),b=Math.round(p[1]/G),c=Math.round(p[2]/G);for(let i=-7;i<=7;i++)for(let j=-7;j<=7;j++)if(i*i+j*j<=50)for(let z=-3;z<=7;z++)M.set([a+i,b+j,c+z].join(),[(a+i)*G,(b+j)*G,(c+z)*G])}
- for(const c of M.values()){const v=nivV(A.map(b=>danoHE(c,b.p,altB(b),b.col)),5,35);if(v){L.push([...c,29]);V.push(v)}}return{L,V,dz:21}}
+ for(const c of M.values()){const v=nivV(A.map(b=>{const e=danoHE(c,b.p,altB(b),b.col);return e<5?0:e/(b.col?.6:1)}),5,75);if(v){L.push([...c,29]);V.push(v)}}return{L,V,dz:21}}
 const nivC=(C,q)=>{let m=0;C.L.forEach((c,i)=>{if(C.V[i]>m&&Math.abs(q[2]-c[2])<C.dz&&(q[0]-c[0])**2+(q[1]-c[1])**2<=c[3]*c[3])m=C.V[i]});return m};
 // smoke apaga o fogo que está dentro dela
 const naSmoke=(f,p)=>{const a=Math.floor((p[0]-f.p[0])/20+16),b=Math.floor((p[1]-f.p[1])/20+16),c=Math.floor((p[2]+12-f.p[2])/20+16);return a>=0&&b>=0&&c>=0&&a<32&&b<32&&c<32&&f.c[(c*32+b)*32+a]>=0};
