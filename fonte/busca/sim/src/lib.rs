@@ -60,6 +60,8 @@ impl Default for Par{fn default()->Par{Par{h:2.,el:0.45,masc:G,eps:0.03125,lim:9
 pub const DT:f32=1./64.;
 impl Mapa{
  fn anda(&self,p:V,d:V,k:&Par)->(V,Option<Hit>){let l=dot(d,d).sqrt();if l<1e-6{return(p,None)}match self.varre(p,d,[k.h;3],k.masc){None=>(add(p,d),None),Some(x)=>{let nd=-dot(x.n,d)/l;let f=(x.f-k.eps/(l*nd.max(0.05))).max(0.);(add(p,mul(d,f)),Some(Hit{f,..x}))}}}
+ /// nada do mapa dentro desta caixa? Olha só as caixas dos triângulos: na dúvida diz que não
+ fn vazio(&self,mn:V,mx:V)->bool{let mut pil=[0u32;64];let mut s=1;while s>0{s-=1;let n=&self.no[pil[s]as usize];if (0..3).any(|k|n.mn[k]>mx[k]||n.mx[k]<mn[k]){continue}if n.q>0{return false}pil[s]=n.e;pil[s+1]=n.e+1;s+=2}true}
  pub fn passo(&self,e:&mut Est,k:&Par){if e.parou{return}e.chao=false;let nz=e.v[2]-320.*DT;let mv=[e.v[0]*DT,e.v[1]*DT,(e.v[2]+nz)*0.5*DT];e.v[2]=nz;let(p,h)=self.anda(e.p,mv,k);e.p=p;
   if let Some(h)=h{e.b+=1;let mut v=sub(e.v,mul(h.n,2.*dot(e.v,h.n)));v=mul(v,k.el);let s=dot(v,v);
    if h.n[2]>0.7{e.chao=true;if s>k.lim{let l=dot(norm(v),h.n);if l>0.5{v=mul(v,1.-l+0.5)}}if s<400.{e.v=[0.;3];e.parou=true;return}}
@@ -83,14 +85,14 @@ impl Mapa{
      let d=[a as f32*g,b as f32*g,0.];if self.varre([x,y,z+27.+u],d,AG,P).is_some(){continue}
      if let Some(w)=self.chao(x+d[0],y+d[1],z+u,1200.+u){let e=m.entry((k,l)).or_default();if !e.iter().any(|q|(q-w).abs()<9.){e.push(w);fila.push((k,l,w))}break}else{break}}}}
   let mut o:Vec<_>=m.into_iter().flat_map(|((i,j),v)|v.into_iter().map(move|z|(i,j,z))).map(|(i,j,z)|(i,j,z,self.cabe([i as f32*16.,j as f32*16.,z],PE))).collect();o.sort_by(|a,b|(a.0,a.1).cmp(&(b.0,b.1)).then(a.2.total_cmp(&b.2)));o}
- /// tec: 0 parado, 1 agachado, 2 pulo, 3 W apertado junto com o pulo, saindo parado
+ /// tec: 0 parado, 1 agachado, 2 pulo, 3 tecla de andar apertada junto com o pulo, saindo parado (W, ou a direção dos bits 11 a 13)
  /// quanto a mão desce: no jogo ela acompanha o chão embaixo do centro do corpo, não a caixa inteira (rampa, degrau, beirada)
  pub fn desce(&self,pe:V)->f32{let k=pe.map(|v|v.to_bits());if let Some((q,d))=DESCE.get(){if q==k{return d}}let c=[pe[0],pe[1],pe[2]+30.];let d=self.varre(c,[0.,0.,-60.],[3.,3.,0.5],P).map_or(0.,|h|(60.*h.f-29.5).clamp(0.,11.));let d=if d<0.1{0.}else{d};DESCE.set(Some((k,d)));d}
  /// tem espaço para a cabeça do começo do pulo até a granada sair? `d` é o quanto o jogador anda nesse tempo. O corpo sobe 25,82 (agachado 26,15) em 0,104 s
  pub fn pula(&self,pe:V,d:V,ab:bool)->bool{let(alt,sobe)=if ab{(54.,26.15)}else{(72.,25.82)};let n=if d[0]==0.&&d[1]==0.{1}else{7};let z=|i:u32|{let t=i as f32/n as f32*0.104;(301.993*t-400.*t*t)/27.081*sobe};
   // só os 20 de cima da caixa, um tico mais estreita: assim o chão e a parede encostada não contam. Parede quase em pé só desvia o corpo, como no jogo
   let mut c=[pe[0],pe[1],pe[2]+alt-10.];for i in 0..n{let mut m=[d[0]/n as f32,d[1]/n as f32,z(i+1)-z(i)];for _ in 0..4{match self.varre(c,m,[15.9,15.9,10.],P){None=>{c=add(c,m);break}Some(h)=>{if h.n[2]< -0.1{return false}c=add(add(c,mul(m,h.f)),mul(h.n,0.03));let r=mul(m,1.-h.f);m=sub(r,mul(h.n,dot(r,h.n).min(0.)))}}}}true}
- pub fn inicio(&self,pe:V,pit:f32,yaw:f32,tec:u32,f:f32)->Est{const NAO:Est=Est{p:[0.,0.,-9000.],v:[0.;3],parou:false,b:0,chao:false};if (4..=6).contains(&(tec&15))||tec&15==8{return match self.corrida(pe,yaw,tec){Some((_,b,v))=>{let(o,z)=if tec&15==6||tec&15==8{(89.88,218.79)}else{(64.06-self.desce(b),0.)};self.sai_da_mao([b[0],b[1],b[2]+o],[v[0],v[1],z],pit,yaw,f)}None=>NAO}}let y=yaw.to_radians();
+ pub fn inicio(&self,pe:V,pit:f32,yaw:f32,tec:u32,f:f32)->Est{const NAO:Est=Est{p:[0.,0.,-9000.],v:[0.;3],parou:false,b:0,chao:false};if (4..=6).contains(&(tec&15))||tec&15==8{return match self.corrida(pe,yaw,tec){Some((_,b,v))=>{let(o,z)=if tec&15==6||tec&15==8{(89.88,218.79)}else{(64.06-self.desce(b),0.)};self.sai_da_mao([b[0],b[1],b[2]+o],[v[0],v[1],z],pit,yaw,f)}None=>NAO}}let y=(yaw+45.*(tec>>11&7)as f32).to_radians();let tec=tec&15;
   if matches!(tec,2|3|7)&&!self.pula(pe,if tec==3{[2.5*y.cos(),2.5*y.sin(),0.]}else{[0.;3]},tec==7){return NAO}
   let(o,v)=match tec{1=>(46.05-self.desce(pe),[0.;3]),2=>(89.88,[0.,0.,218.79]),3=>(89.88,[30.*y.cos(),30.*y.sin(),218.79]),7=>(72.2,[0.,0.,221.914]),_=>(64.06-self.desce(pe),[0.;3])};
   let q=if tec==3{2.5}else{0.};let ol=[pe[0]+q*y.cos(),pe[1]+q*y.sin(),pe[2]+o];self.sai_da_mao(ol,v,pit,yaw,f)}
@@ -98,8 +100,13 @@ impl Mapa{
  pub fn sai_da_mao(&self,ol:V,v:V,pit:f32,yaw:f32,f:f32)->Est{let(p,v)=solta(ol,pit,yaw,f,v);let ol=[ol[0],ol[1],ol[2]+f*12.-12.];let d=sub(p,ol);
   // o jogo encosta a granada na parede se não houver espaço à frente (varre 22 e recua 6)
   let q=mul(d,22./16.);let p=match self.varre(ol,q,[2.;3],G){Some(h)=>sub(add(ol,mul(q,h.f)),mul(d,6./16.)),None=>p};Est{p,v,parou:false,b:0,chao:false}}
- pub fn voa(&self,mut e:Est,tipo:u32,mut pt:impl FnMut(V))->Fim{let k=Par::default();let n=match tipo{0=>900,2=>130,_=>104};
-  for t in 1..=n{let b=e.b;let ant=e.p;self.passo(&mut e,&k);pt(e.p);
+ pub fn voa(&self,mut e:Est,tipo:u32,mut pt:impl FnMut(V))->Fim{let k=Par::default();let n=match tipo{0=>900,2=>130,_=>104};let(mut livre,mut nao,mut pulo)=(0u32,0u32,8u32);
+  for t in 1..=n{
+   // trecho de voo com o caminho vazio: anda sem testar parede, com as mesmas contas de passo()
+   if livre==0&&nao==0{let q=pulo;let d=q as f32*DT;let z=e.v[2];let f=e.p[2]+z*d-160.*d*d;let alto=if z>0.{e.p[2]+z*z/640.}else{e.p[2]};let g=3.;let(x,y)=(e.p[0]+e.v[0]*d,e.p[1]+e.v[1]*d);
+    if self.vazio([e.p[0].min(x)-g,e.p[1].min(y)-g,e.p[2].min(f)-g],[e.p[0].max(x)+g,e.p[1].max(y)+g,alto.max(f)+g]){livre=q;pulo=(q*2).min(32)}else if q>4{pulo=q/2;nao=0;if pulo<4{pulo=4}}else{nao=4}}
+   if livre>0{livre-=1;let nz=e.v[2]-320.*DT;let mv=[e.v[0]*DT,e.v[1]*DT,(e.v[2]+nz)*0.5*DT];e.v[2]=nz;e.p=add(e.p,mv);pt(e.p);if e.p[2]< -4000.{return Fim::default()}continue}
+   nao=nao.saturating_sub(1);let b=e.b;let ant=e.p;self.passo(&mut e,&k);pt(e.p);
    if tipo==2&&e.b>b&&e.chao{let _=ant;return Fim{p:e.p,t,b:b,ok:true}}
    if e.parou&&(tipo==0||tipo==2){return Fim{p:e.p,t,b:e.b-1,ok:t>=1}}
    if e.p[2]< -4000.{return Fim::default()}}
@@ -122,7 +129,7 @@ impl Mapa{
  /// parte dos olhos que veem o estouro da bang; desiste cedo quando já não chega ao mínimo
  pub fn cega(&self,p:V,o:&[V],min:f32)->f32{let n=o.len();let erra=((1.-min)*n as f32).floor()as usize;let(mut v,mut x)=(0,0);for e in o{let d=sub(*e,p);if dot(d,d)<ALC*ALC&&self.varre(p,mul(d,0.995),[0.;3],VIS).is_none(){v+=1}else{x+=1;if x>erra{return 0.}}}v as f32/n.max(1)as f32}
  /// corre reto por `n` passos de 1/64 s, no ritmo do CS2; None se bater em parede ou cair
- pub fn corre(&self,pe:V,yaw:f32,n:u32,mx:f32)->Option<(V,V)>{let(sy,cy)=yaw.to_radians().sin_cos();let mut p=pe;let mut s=0f32;for _ in 0..n{s=(s-s.max(80.)*5.2/64.).max(0.);s+=(mx-s).min(5.5*245./64.).max(0.);let d=[cy*s/64.,sy*s/64.,0.];let h=[16.,16.,35.5];let mut z=p[2];
+ pub fn corre(&self,pe:V,yaw:f32,n:u32,mx:f32)->Option<(V,V)>{let(sy,cy)=yaw.to_radians().sin_cos();let mut p=pe;let mut s=0f32;for _ in 0..n{s=(s-s.max(80.)*5.2/64.).max(0.);s+=(mx-s).min(5.5*if mx<200.{130.}else{245.}/64.).max(0.);let d=[cy*s/64.,sy*s/64.,0.];let h=[16.,16.,35.5];let mut z=p[2];
    if self.varre([p[0],p[1],z+36.6],d,h,P).is_some(){z+=18.;if self.varre([p[0],p[1],z+36.6],d,h,P).is_some(){return None}}
    let q=[p[0]+d[0],p[1]+d[1],z];match self.varre([q[0],q[1],z+36.6],[0.,0.,-(z-p[2])-19.],h,P){Some(c)if c.n[2]>0.7=>p=[q[0],q[1],z-((z-p[2])+19.)*c.f+1.1],_=>return None}}Some((p,[cy*s,sy*s,0.]))}
  /// onde o pé está ao soltar, onde está quando a granada sai, e a velocidade
