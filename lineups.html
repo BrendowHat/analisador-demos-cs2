@@ -2238,7 +2238,8 @@ function passo3D(q){if(R3)return quadro3(q);if(GX)return quadroG(q);if(!G3||!W||
 // chão para onde você está olhando
 function miraChao(cam){const h=raio(cam.p,cam.yaw,cam.pit);if(!h)return null;const z=h.p[2];if(h.n[2]>.6)return h.p;return W.varrer(h.p[0]+h.n[0]*18,h.p[1]+h.n[1]*18,z+h.n[2]*18,0,0,-900,2,2,PSOL)?[h.p[0]+h.n[0]*18,h.p[1]+h.n[1]*18,z-900*sai(1)[0]-2]:null}
 // assistir: a câmera segue a granada e depois devolve você para onde estava
-function quadroP(q){const dt=Math.min(.05,(q-t3)/1000);t3=q;const r=par.r,o={area:areaD(),vao:vaoD(),linhas:[],corpos:[],part:[],t:q/1000};if(!par.pz)par.T+=dt;const f=parteP(),cg=par.T<par.tC;P3.p=[...f.p];P3.yaw=cg?f.yaw:r.yaw;P3.pit=cg?f.pit:r.pit;P3.ag=!cg&&AGA(r.t);const mi=par.T>=par.tM;if(mi!==par.mi){par.mi=mi;dicas()}telaP(f);
+// o horário do quadro pode ser de antes da tecla: sem o zero, o tempo ficava negativo, dava erro e o 3D congelava
+function quadroP(q){const dt=Math.max(0,Math.min(.05,(q-t3)/1000));t3=q;const r=par.r,o={area:areaD(),vao:vaoD(),linhas:[],corpos:[],part:[],t:q/1000};if(!par.pz)par.T+=dt;const f=parteP(),cg=par.T<par.tC;P3.p=[...f.p];P3.yaw=cg?f.yaw:r.yaw;P3.pit=cg?f.pit:r.pit;P3.ag=!cg&&AGA(r.t);const mi=par.T>=par.tM;if(mi!==par.mi){par.mi=mi;dicas()}telaP(f);
  const ol=()=>{const e=olho();e[2]+=f.h;return e};let cam={...camJ(),p:ol()};if(r.fim)o.linhas.push(...riscaC(r,r.de.p));let jan=null;if(cg){const J=janC(f,par.pz?0:dt);jan=J.jan;o.corpos.push(J.co(1));if(!mi)o.linhas.push(...marcaC(f))}
  // o trajeto só aparece depois que ela sai, para não tapar a referência
  if(f.n==='voo')o.linhas.push({p:r.cam,c:[1,.88,0],g:2.4,o:.9});
